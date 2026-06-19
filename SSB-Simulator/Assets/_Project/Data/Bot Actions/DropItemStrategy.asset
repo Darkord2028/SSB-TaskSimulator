@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0d02eeb160ee8040b755d754c4cebe2, type: 3}
+  m_Name: DropItemStrategy
+  m_EditorClassIdentifier: Assembly-CSharp::GOAP.GoapActionData
+  cost: 1
+  strategy:
+    rid: 3995560506498482176
+  preconditions:
+  - key: hasItem
+    value: 1
+  effects:
+  - key: hasItem
+    value: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 3995560506498482176
+      type: {class: DropItemStrategy, ns: GOAP, asm: Assembly-CSharp}
+      data: 
