@@ -114,39 +114,6 @@
                 },
                 {
                     "name": "",
-                    "id": "04e0d735-fa04-49bb-80ff-5407958f1170",
-                    "path": "<Pointer>/delta",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse;Touch",
-                    "action": "Look",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "bd546e2e-6377-4ec8-b5f8-f14f688e1a84",
-                    "path": "<Joystick>/{Hatswitch}",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Joystick",
-                    "action": "Look",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "1c03b1eb-e39d-4396-a188-45766fc1a520",
-                    "path": "<Touchscreen>/delta",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Look",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "18a9f6de-ef25-429f-aad2-8404415d231d",
                     "path": "<Keyboard>/space",
                     "interactions": "",

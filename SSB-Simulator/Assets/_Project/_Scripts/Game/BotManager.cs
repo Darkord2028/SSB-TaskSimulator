@@ -3,6 +3,7 @@ using TMPro;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.UI;
+using SSB;
 
 public class BotManager : MonoBehaviour
 {

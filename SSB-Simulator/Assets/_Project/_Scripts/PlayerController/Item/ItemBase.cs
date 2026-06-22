@@ -1,0 +1,71 @@
+using UnityEngine;
+
+public abstract class ItemBase : MonoBehaviour, IPickable
+{
+    public abstract string ItemName { get; }
+    public abstract Sprite ItemSprite { get; }
+
+    public bool IsHeld { get; private set; }
+    public virtual bool CanPickUp => !IsHeld;
+
+    private Rigidbody _rb;
+    private Collider[] _colliders;
+
+    protected virtual void Awake()
+    {
+        _rb = GetComponent<Rigidbody>();
+        _colliders = GetComponents<Collider>();
+    }
+
+    private void OnEnable() => ItemRegistry.Register(this);
+    private void OnDisable() => ItemRegistry.Unregister(this);
+
+    // --- IPickable (player) ---
+
+    public virtual void OnPickedUp(Transform holdPoint)
+    {
+        IsHeld = true;
+
+        if (_rb != null)
+            _rb.isKinematic = true;
+
+        foreach (var col in _colliders)
+            col.enabled = false;
+
+        transform.SetParent(holdPoint);
+        transform.localPosition = Vector3.zero;
+        transform.localRotation = Quaternion.identity;
+    }
+
+    public virtual void OnDropped(Vector3 dropPosition, Vector3 dropDirection, float force)
+    {
+        IsHeld = false;
+
+        transform.SetParent(null);
+        transform.position = dropPosition;
+
+        foreach (var col in _colliders)
+            col.enabled = true;
+
+        if (_rb != null)
+        {
+            _rb.isKinematic = false;
+            _rb.AddForce(dropDirection * force, ForceMode.Impulse);
+        }
+    }
+
+    public virtual void OnPlaced(Vector3 position, Quaternion rotation)
+    {
+        IsHeld = false;
+
+        transform.SetParent(null);
+        transform.position = position;
+        transform.rotation = rotation;
+
+        foreach (var col in _colliders)
+            col.enabled = true;
+
+        if (_rb != null)
+            _rb.isKinematic = true;
+    }
+}
