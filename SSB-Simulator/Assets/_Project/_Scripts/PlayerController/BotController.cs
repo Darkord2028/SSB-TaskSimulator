@@ -8,7 +8,6 @@ namespace SSB
         [Header("Movement")]
         [SerializeField] private float walkSpeed = 4f;
         [SerializeField] private float runSpeed = 8f;
-        [SerializeField] private float sprintSpeed = 12f;
         [SerializeField] private float acceleration = 50f;
         [SerializeField] private float deceleration = 60f;
         [SerializeField] private float rotationSpeed = 15f;
@@ -31,6 +30,10 @@ namespace SSB
         [SerializeField] private float maxSlopeAngle = 45f;
         [SerializeField] private float slideSpeed = 5f;
 
+        [Header("Physics Push")]
+        [SerializeField] private float pushForce = 50f;
+        [SerializeField] private float playerWeight = 700f;
+
         [Header("References")]
         [SerializeField] private Transform cameraReference;
         [SerializeField] private Transform teleportPosition;
@@ -44,14 +47,12 @@ namespace SSB
         public bool IsPossessed;
 
         // Cached Animator Hashes
-        private static readonly int AnimMoveX = Animator.StringToHash("moveX");
         private static readonly int AnimMoveY = Animator.StringToHash("moveY");
         private static readonly int AnimIsGrounded = Animator.StringToHash("isGrounded");
         private static readonly int AnimJump = Animator.StringToHash("jump");
 
         // Input
         private Vector2 movementInput;
-        private bool sprintInput;
         private bool jumpInputPressed;
 
         // Internal State
@@ -70,6 +71,10 @@ namespace SSB
         // Slope
         private Vector3 slopeSlideVelocity;
         private RaycastHit slopeHit;
+
+        // Force
+        private Rigidbody _standingOnRb;
+        private Vector3 _standingContactPoint;
 
         // Components
         private CharacterController characterController;
@@ -96,7 +101,6 @@ namespace SSB
             {
                 UpdateTimers();
                 UpdateJump();
-
                 CalculateMovement();
                 HandleRotation();
 
@@ -104,6 +108,51 @@ namespace SSB
             }
 
             UpdateAnimator();
+        }
+
+        private void FixedUpdate()
+        {
+            if (_standingOnRb == null || _standingOnRb.isKinematic) return;
+
+            // Apply weight as a constant force — not cumulative
+            // ForceMode.Force already accounts for mass and is frame-rate independent
+            // But we clamp the rigidbody's velocity so it can't run away
+            float maxAngularSpeed = 3f;
+            float maxLinearSpeed = 5f;
+
+            _standingOnRb.AddForceAtPosition(Vector3.down * playerWeight, _standingContactPoint, ForceMode.Force);
+
+            // Clamp so force doesn't accumulate into crazy speeds
+            if (_standingOnRb.linearVelocity.magnitude > maxLinearSpeed)
+                _standingOnRb.linearVelocity = _standingOnRb.linearVelocity.normalized * maxLinearSpeed;
+
+            if (_standingOnRb.angularVelocity.magnitude > maxAngularSpeed)
+                _standingOnRb.angularVelocity = _standingOnRb.angularVelocity.normalized * maxAngularSpeed;
+        }
+
+        private void LateUpdate()
+        {
+            // Clear every frame — OnControllerColliderHit re-sets it if still standing
+            _standingOnRb = null;
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            Rigidbody hitRb = hit.collider.attachedRigidbody;
+            if (hitRb == null || hitRb.isKinematic) return;
+
+            if (hit.moveDirection.y < -0.3f)
+            {
+                _standingOnRb = hitRb;
+                _standingContactPoint = hit.point;
+            }
+            else
+            {
+                Vector3 pushDir = hit.moveDirection;
+                pushDir.y = 0f;
+                hitRb.AddForceAtPosition(pushDir * pushForce * Time.deltaTime, hit.point, ForceMode.Force);
+            }
+
         }
 
         #region Core Systems
@@ -116,7 +165,6 @@ namespace SSB
                 groundCheck.position, groundCheckRadius, groundHitColliders, groundMask);
             isGrounded = hitCount > 0;
 
-            // Check slope
             isOnSlope = false;
             if (isGrounded)
             {
@@ -128,21 +176,15 @@ namespace SSB
             }
 
             if (isGrounded && !wasGroundedLastFrame)
-            {
                 OnLanded();
-            }
         }
 
         private void UpdateTimers()
         {
             if (isGrounded)
-            {
                 coyoteTimeCounter = coyoteTime;
-            }
             else
-            {
                 coyoteTimeCounter -= Time.deltaTime;
-            }
 
             if (jumpInputPressed)
             {
@@ -171,6 +213,8 @@ namespace SSB
 
         private void UpdateJump()
         {
+            if (itemHandler != null && itemHandler.IsPlacing) return;
+
             bool canJump = coyoteTimeCounter > 0f && jumpBufferCounter > 0f && verticalVelocity <= 0f;
 
             if (canJump)
@@ -181,37 +225,28 @@ namespace SSB
                 jumpHeld = true;
 
                 if (animator != null)
-                {
                     animator.SetTrigger(AnimJump);
-                }
             }
         }
 
         private void CalculateMovement()
         {
-            if (itemHandler != null && itemHandler.IsPlacementActive)
+            // Freeze player during placement
+            if (itemHandler != null && itemHandler.IsPlacing)
             {
-                itemHandler.MovePlacement(movementInput);
                 targetMovementVelocity = Vector3.zero;
                 currentMovementVelocity = Vector3.MoveTowards(
                     currentMovementVelocity, Vector3.zero, deceleration * Time.deltaTime);
                 currentSpeed = currentMovementVelocity.magnitude;
+                moveAmount = 0f;
                 return;
             }
-
 
             moveAmount = Mathf.Clamp01(Mathf.Abs(movementInput.x) + Mathf.Abs(movementInput.y));
 
             float targetSpeed = 0f;
             if (moveAmount > 0f)
-            {
-                if (sprintInput && moveAmount > 0.5f)
-                    targetSpeed = sprintSpeed;
-                else if (moveAmount > 0.5f)
-                    targetSpeed = runSpeed;
-                else
-                    targetSpeed = walkSpeed;
-            }
+                targetSpeed = moveAmount > 0.5f ? runSpeed : walkSpeed;
 
             Vector3 moveDirection = cameraReference.forward * movementInput.y + cameraReference.right * movementInput.x;
             moveDirection.y = 0f;
@@ -225,9 +260,7 @@ namespace SSB
             currentMovementVelocity = Vector3.MoveTowards(currentMovementVelocity, targetMovementVelocity, accelRate * Time.deltaTime);
 
             if (isOnSlope && verticalVelocity <= 0f)
-            {
                 currentMovementVelocity = Vector3.ProjectOnPlane(currentMovementVelocity, slopeHit.normal);
-            }
 
             currentSpeed = currentMovementVelocity.magnitude;
         }
@@ -262,9 +295,7 @@ namespace SSB
         {
             if (animator == null) return;
 
-            float animMoveAmount = Mathf.Lerp(0f, sprintInput ? 1.5f : 1f, moveAmount);
-            animator.SetFloat(AnimMoveY, animMoveAmount, 0.1f, Time.deltaTime);
-            animator.SetFloat(AnimMoveX, 0f);
+            animator.SetFloat(AnimMoveY, moveAmount, 0.1f, Time.deltaTime);
             animator.SetBool(AnimIsGrounded, isGrounded);
         }
 
@@ -275,9 +306,7 @@ namespace SSB
         private void OnLanded()
         {
             if (animator != null)
-            {
                 animator.ResetTrigger(AnimJump);
-            }
         }
 
         #endregion
@@ -286,18 +315,8 @@ namespace SSB
 
         public void OnMoveInput(InputAction.CallbackContext context)
         {
-            if (IsPossessed)
-            {
-                movementInput = context.ReadValue<Vector2>();
-            }
-        }
-
-        public void OnSprintInput(InputAction.CallbackContext context)
-        {
-            if (IsPossessed)
-            {
-                sprintInput = context.performed;
-            }
+            if (!IsPossessed) return;
+            movementInput = context.ReadValue<Vector2>();
         }
 
         public void OnJumpInput(InputAction.CallbackContext context)
@@ -305,28 +324,23 @@ namespace SSB
             if (!IsPossessed) return;
 
             if (context.performed)
-            {
                 jumpInputPressed = true;
-            }
             if (context.canceled)
-            {
                 jumpHeld = false;
-            }
         }
 
-        public void OnInteractedInput(InputAction.CallbackContext context)
+        public void OnInteractInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
 
             if (context.performed)
-            {
                 itemHandler?.TryInteract();
-            }
         }
 
         public void OnCancelInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
+
             if (context.performed)
                 itemHandler?.TryCancelPlacement();
         }
@@ -334,18 +348,32 @@ namespace SSB
         public void OnRotatePlacementInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
+
             if (context.performed)
                 itemHandler?.RotatePlacement(context.ReadValue<float>());
         }
 
-        public void OnPlacementDistanceInput(InputAction.CallbackContext context)
+        public void OnClickInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
+
+            if (context.started)
+                itemHandler?.PointerDown();
+            if (context.canceled)
+                itemHandler?.PointerUp();
+        }
+
+        public void OnPointerPositionInput(InputAction.CallbackContext context)
+        {
+            if (!IsPossessed) return;
+
+            itemHandler?.UpdatePointerPosition(context.ReadValue<Vector2>());
         }
 
         public void OnTeleportInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
+
             if (context.performed && teleportPosition != null)
             {
                 characterController.enabled = false;

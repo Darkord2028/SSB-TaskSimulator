@@ -8,6 +8,11 @@ public abstract class ItemBase : MonoBehaviour, IPickable
     public bool IsHeld { get; private set; }
     public virtual bool CanPickUp => !IsHeld;
 
+    public PlacementHandles Handles { get; private set; }
+
+    [Header("Physics")]
+    [SerializeField] private bool keepPhysicsOnPlaced = true;
+
     private Rigidbody _rb;
     private Collider[] _colliders;
 
@@ -15,12 +20,12 @@ public abstract class ItemBase : MonoBehaviour, IPickable
     {
         _rb = GetComponent<Rigidbody>();
         _colliders = GetComponents<Collider>();
+        Handles = GetComponent<PlacementHandles>();
     }
+
 
     private void OnEnable() => ItemRegistry.Register(this);
     private void OnDisable() => ItemRegistry.Unregister(this);
-
-    // --- IPickable (player) ---
 
     public virtual void OnPickedUp(Transform holdPoint)
     {
@@ -39,6 +44,7 @@ public abstract class ItemBase : MonoBehaviour, IPickable
 
     public virtual void OnDropped(Vector3 dropPosition, Vector3 dropDirection, float force)
     {
+        Debug.LogWarning("OnDropped Called!");
         IsHeld = false;
 
         transform.SetParent(null);
@@ -49,8 +55,7 @@ public abstract class ItemBase : MonoBehaviour, IPickable
 
         if (_rb != null)
         {
-            _rb.isKinematic = false;
-            _rb.AddForce(dropDirection * force, ForceMode.Impulse);
+            _rb.isKinematic = !keepPhysicsOnPlaced;
         }
     }
 
@@ -66,6 +71,8 @@ public abstract class ItemBase : MonoBehaviour, IPickable
             col.enabled = true;
 
         if (_rb != null)
-            _rb.isKinematic = true;
+        {
+            _rb.isKinematic = !keepPhysicsOnPlaced;
+        }
     }
 }

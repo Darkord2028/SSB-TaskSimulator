@@ -5,76 +5,87 @@ public class PlayerItemHandler : MonoBehaviour
 {
     [Header("Config")]
     [SerializeField] private float pickupRadius = 2f;
-    [SerializeField] private float dropForce = 5f;
+    [SerializeField] private LayerMask groundMask;
 
     [Header("References")]
     [SerializeField] private Transform holdPoint;
 
     public ItemBase HeldItem { get; private set; }
     public bool HasItem => HeldItem != null;
-    public bool IsPlacementActive => _placement != null && _placement.IsActive;
+    public bool IsPlacing => HeldItem != null && HeldItem.Handles != null && HeldItem.Handles.IsActive;
 
     public event Action<ItemBase> OnItemPickedUp;
     public event Action<ItemBase> OnItemPlaced;
-    public event Action<ItemBase> OnItemDropped;
 
-    private ItemPlacementController _placement;
-
-    private void Awake()
-    {
-        _placement = GetComponent<ItemPlacementController>();
-        _placement.OnPlacementConfirmed += HandlePlacementConfirmed;
-        _placement.OnPlacementCancelled += HandlePlacementCancelled;
-    }
-
-    // Called by interact input
     public void TryInteract()
     {
-        if (_placement.IsActive)
+        // Confirm placement
+        if (IsPlacing)
         {
-            _placement.TryConfirm();
+            HeldItem.Handles.Confirm();
             return;
         }
 
+        // Start placement mode
         if (HasItem)
         {
-            _placement.BeginPlacement(HeldItem, HeldItem.transform, holdPoint);
+            StartPlacement();
             return;
         }
 
+        // Pick up
         TryPickup();
     }
 
-    // Called by cancel input
     public void TryCancelPlacement()
     {
-        if (_placement.IsActive)
-            _placement.Cancel();
+        if (IsPlacing)
+            HeldItem.Handles.CancelPlacement();
     }
 
-    // Called by rotate input (pass -1 or +1)
     public void RotatePlacement(float direction)
     {
-        _placement.Rotate(direction);
+        if (IsPlacing)
+            HeldItem.Handles.Rotate(direction);
     }
 
-    public void ForceDropItem()
+    public void PointerDown()
     {
-        if (!HasItem) return;
-
-        if (_placement.IsActive)
-            _placement.Cancel();
-
-        Vector3 dropPos = holdPoint.position + transform.forward * 0.5f;
-        ItemBase dropped = HeldItem;
-        HeldItem.OnDropped(dropPos, transform.forward, dropForce);
-        HeldItem = null;
-        OnItemDropped?.Invoke(dropped);
+        if (IsPlacing)
+            HeldItem.Handles.PointerDown();
     }
 
-    public void MovePlacement(Vector2 input)
+    public void PointerUp()
     {
-        _placement.HandleMoveInput(input);
+        if (IsPlacing)
+            HeldItem.Handles.PointerUp();
+    }
+
+    public void UpdatePointerPosition(Vector2 position)
+    {
+        if (IsPlacing)
+            HeldItem.Handles.UpdatePointerPosition(position);
+    }
+
+    private void StartPlacement()
+    {
+        // Unparent and place on ground in front of player
+        HeldItem.transform.SetParent(null);
+
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+        forward.Normalize();
+        Vector3 spawnPos = transform.position + forward * 2f;
+
+        if (Physics.Raycast(spawnPos + Vector3.up * 5f, Vector3.down, out RaycastHit hit, 10f, groundMask))
+            spawnPos.y = hit.point.y;
+
+        HeldItem.transform.position = spawnPos;
+
+        // Activate handles on the item
+        HeldItem.Handles.Activate();
+        HeldItem.Handles.OnConfirmed += HandleConfirmed;
+        HeldItem.Handles.OnCancelled += HandleCancelled;
     }
 
     private void TryPickup()
@@ -87,16 +98,24 @@ public class PlayerItemHandler : MonoBehaviour
         OnItemPickedUp?.Invoke(HeldItem);
     }
 
-    private void HandlePlacementConfirmed(IPickable item)
+    private void HandleConfirmed()
     {
+        HeldItem.Handles.OnConfirmed -= HandleConfirmed;
+        HeldItem.Handles.OnCancelled -= HandleCancelled;
+
         ItemBase placed = HeldItem;
+        placed.OnPlaced(placed.transform.position, placed.transform.rotation);
         HeldItem = null;
         OnItemPlaced?.Invoke(placed);
     }
 
-    private void HandlePlacementCancelled()
+    private void HandleCancelled()
     {
-        // Item returned to holdPoint, HeldItem reference stays valid
+        HeldItem.Handles.OnConfirmed -= HandleConfirmed;
+        HeldItem.Handles.OnCancelled -= HandleCancelled;
+
+        // Return to hand
+        HeldItem.OnPickedUp(holdPoint);
     }
 
     private void OnDrawGizmosSelected()

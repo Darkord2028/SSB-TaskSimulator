@@ -6,6 +6,10 @@ public class NewTestItem : ItemBase
     [SerializeField] private string itemName;
     [SerializeField] private Sprite itemSprite;
 
+    protected override void Awake()
+    {
+        base.Awake();
+    }
 
     public override string ItemName => itemName;
 

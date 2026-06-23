@@ -242,8 +242,8 @@ MonoBehaviour:
   - m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2185046512948848685}
-        m_TargetAssemblyTypeName: NewBotController, Assembly-CSharp
-        m_MethodName: OnInteractedInput
+        m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
+        m_MethodName: OnInteractInput
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -293,10 +293,14 @@ MonoBehaviour:
     m_ActionId: 64c0b4dd-c245-423f-b288-1bc78e80f036
     m_ActionName: 'PlayerControls/RotatePlacement[/Mouse/scroll/down,/Mouse/scroll/up]'
   - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: a7867bf6-0713-4350-9f1a-dd0688ca796b
+    m_ActionName: 'PlayerControls/MoveItem[/Mouse/scroll/y]'
+  - m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2185046512948848685}
-        m_TargetAssemblyTypeName: NewBotController, Assembly-CSharp
-        m_MethodName: OnPlacementDistanceInput
+        m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
+        m_MethodName: OnClickInput
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -306,8 +310,25 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-    m_ActionId: a7867bf6-0713-4350-9f1a-dd0688ca796b
-    m_ActionName: 'PlayerControls/MoveItem[/Mouse/scroll/y]'
+    m_ActionId: afa17019-ce5c-456e-a9ef-89388a13dbd3
+    m_ActionName: 'PlayerControls/AxisController[/Mouse/leftButton]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2185046512948848685}
+        m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
+        m_MethodName: OnPointerPositionInput
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: a70bc954-f5f7-495c-96d1-a9731b22acf8
+    m_ActionName: 'PlayerControls/PointerPosition[/Mouse/position,/Device Simulator
+      Touchscreen/position]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: PlayerControls
@@ -327,7 +348,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NewBotController
   walkSpeed: 4
   runSpeed: 8
-  sprintSpeed: 12
   acceleration: 50
   deceleration: 60
   rotationSpeed: 15
@@ -345,6 +365,8 @@ MonoBehaviour:
   groundCheck: {fileID: 2287860769174098292}
   maxSlopeAngle: 45
   slideSpeed: 5
+  pushForce: 50
+  playerWeight: 700
   cameraReference: {fileID: 0}
   teleportPosition: {fileID: 0}
   isGrounded: 0
@@ -364,7 +386,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerItemHandler
   pickupRadius: 2
-  dropForce: 5
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 64
   holdPoint: {fileID: 2673807856488338674}
 --- !u!114 &2990024309441897094
 MonoBehaviour:
