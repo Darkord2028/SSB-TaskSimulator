@@ -4,123 +4,205 @@ using UnityEngine;
 public class PlayerItemHandler : MonoBehaviour
 {
     [Header("Config")]
-    [SerializeField] private float pickupRadius = 2f;
+    [SerializeField] private float interactRadius = 2f;
     [SerializeField] private LayerMask groundMask;
+    [SerializeField] private LayerMask itemMask;
+    [SerializeField] private LayerMask placePointMask; // NEW: Put your place points on this layer
+    [SerializeField] private int maxHitsToDetect = 10;
 
     [Header("References")]
     [SerializeField] private Transform holdPoint;
 
     public ItemBase HeldItem { get; private set; }
     public bool HasItem => HeldItem != null;
-    public bool IsPlacing => HeldItem != null && HeldItem.Handles != null && HeldItem.Handles.IsActive;
 
     public event Action<ItemBase> OnItemPickedUp;
     public event Action<ItemBase> OnItemPlaced;
 
+    private ItemBase _currentTargetItem;
+    private ItemPlacePoint _currentTargetPlacePoint;
+
+    private Collider[] _hitColliders;
+
+    private void Awake()
+    {
+        _hitColliders = new Collider[maxHitsToDetect];
+    }
+
+    private void Update()
+    {
+        if (!HasItem)
+        {
+            UpdatePickupTarget();
+
+            if (_currentTargetPlacePoint != null)
+            {
+                _currentTargetPlacePoint.SetHighlight(false);
+                _currentTargetPlacePoint = null;
+            }
+        }
+        else
+        {
+            UpdatePlacePointTarget();
+
+            if (_currentTargetItem != null)
+            {
+                SetOutline(_currentTargetItem, false);
+                _currentTargetItem = null;
+            }
+        }
+    }
+
+    private void UpdatePlacePointTarget()
+    {
+        ItemPlacePoint bestPoint = null;
+        float highestDot = -1f;
+
+        int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, placePointMask);
+
+        if (hitCount > 0)
+        {
+            Vector3 playerPos = transform.position;
+            Vector3 playerForward = transform.forward;
+            playerForward.y = 0;
+            playerForward.Normalize();
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
+
+                if (placePoint != null && !placePoint.IsOccupied && placePoint.RequiredType == HeldItem.Type)
+                {
+                    Vector3 dirToPoint = placePoint.transform.position - playerPos;
+                    dirToPoint.y = 0;
+                    dirToPoint.Normalize();
+
+                    float dot = Vector3.Dot(playerForward, dirToPoint);
+
+                    if (dot > 0f && dot > highestDot)
+                    {
+                        highestDot = dot;
+                        bestPoint = placePoint;
+                    }
+                }
+            }
+        }
+
+        if (bestPoint != _currentTargetPlacePoint)
+        {
+            if (_currentTargetPlacePoint != null)
+                _currentTargetPlacePoint.SetHighlight(false);
+
+            _currentTargetPlacePoint = bestPoint;
+
+            if (_currentTargetPlacePoint != null)
+                _currentTargetPlacePoint.SetHighlight(true);
+        }
+    }
+
+    private void UpdatePickupTarget()
+    {
+        ItemBase bestItem = null;
+        float highestDot = -1f;
+
+        int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, itemMask);
+
+        if (hitCount > 0)
+        {
+            Vector3 playerPos = transform.position;
+            Vector3 playerForward = transform.forward;
+            playerForward.y = 0;
+            playerForward.Normalize();
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider hit = _hitColliders[i];
+                ItemBase item = hit.attachedRigidbody != null
+                    ? hit.attachedRigidbody.GetComponent<ItemBase>()
+                    : hit.GetComponentInParent<ItemBase>();
+
+                if (item != null && item.CanPickUp)
+                {
+                    Vector3 dirToItem = item.transform.position - playerPos;
+                    dirToItem.y = 0;
+                    dirToItem.Normalize();
+
+                    float dot = Vector3.Dot(playerForward, dirToItem);
+
+                    if (dot > 0f && dot > highestDot)
+                    {
+                        highestDot = dot;
+                        bestItem = item;
+                    }
+                }
+            }
+        }
+
+        if (bestItem != _currentTargetItem)
+        {
+            if (_currentTargetItem != null)
+                SetOutline(_currentTargetItem, false);
+
+            _currentTargetItem = bestItem;
+
+            if (_currentTargetItem != null)
+                SetOutline(_currentTargetItem, true);
+        }
+    }
+
+    private void SetOutline(ItemBase item, bool state)
+    {
+        Outline outline = item.GetOutline;
+        if (outline != null) outline.enabled = state;
+    }
+
     public void TryInteract()
     {
-        // Confirm placement
-        if (IsPlacing)
-        {
-            HeldItem.Handles.Confirm();
-            return;
-        }
-
-        // Start placement mode
-        if (HasItem)
-        {
-            StartPlacement();
-            return;
-        }
-
-        // Pick up
-        TryPickup();
+        if (HasItem) PlaceItem();
+        else TryPickup();
     }
 
-    public void TryCancelPlacement()
+    private void PlaceItem()
     {
-        if (IsPlacing)
-            HeldItem.Handles.CancelPlacement();
-    }
-
-    public void RotatePlacement(float direction)
-    {
-        if (IsPlacing)
-            HeldItem.Handles.Rotate(direction);
-    }
-
-    public void PointerDown()
-    {
-        if (IsPlacing)
-            HeldItem.Handles.PointerDown();
-    }
-
-    public void PointerUp()
-    {
-        if (IsPlacing)
-            HeldItem.Handles.PointerUp();
-    }
-
-    public void UpdatePointerPosition(Vector2 position)
-    {
-        if (IsPlacing)
-            HeldItem.Handles.UpdatePointerPosition(position);
-    }
-
-    private void StartPlacement()
-    {
-        // Unparent and place on ground in front of player
         HeldItem.transform.SetParent(null);
+        ItemBase placedItem = HeldItem;
 
-        Vector3 forward = transform.forward;
-        forward.y = 0f;
-        forward.Normalize();
-        Vector3 spawnPos = transform.position + forward * 2f;
+        if (_currentTargetPlacePoint != null)
+        {
+            placedItem.transform.position = _currentTargetPlacePoint.transform.position;
+            placedItem.transform.rotation = _currentTargetPlacePoint.transform.rotation;
 
-        if (Physics.Raycast(spawnPos + Vector3.up * 5f, Vector3.down, out RaycastHit hit, 10f, groundMask))
-            spawnPos.y = hit.point.y;
+            _currentTargetPlacePoint.Occupy();
 
-        HeldItem.transform.position = spawnPos;
+            _currentTargetPlacePoint.SetHighlight(false);
+            _currentTargetPlacePoint = null;
+        }
+        else
+        {
+            Vector3 spawnPos = transform.position;
+            if (Physics.Raycast(spawnPos + Vector3.up * 5f, Vector3.down, out RaycastHit hit, 10f, groundMask))
+            {
+                spawnPos.y = hit.point.y;
+            }
+            placedItem.transform.position = spawnPos;
+        }
 
-        // Activate handles on the item
-        HeldItem.Handles.Activate();
-        HeldItem.Handles.OnConfirmed += HandleConfirmed;
-        HeldItem.Handles.OnCancelled += HandleCancelled;
+        placedItem.OnPlaced(placedItem.transform.position, placedItem.transform.rotation);
+
+        HeldItem = null;
+        OnItemPlaced?.Invoke(placedItem);
     }
 
     private void TryPickup()
     {
-        ItemBase item = ItemRegistry.GetNearest(transform.position, pickupRadius);
-        if (item == null || !item.CanPickUp) return;
+        if (_currentTargetItem == null || !_currentTargetItem.CanPickUp) return;
 
-        HeldItem = item;
+        HeldItem = _currentTargetItem;
+
+        SetOutline(HeldItem, false);
+        _currentTargetItem = null;
+
         HeldItem.OnPickedUp(holdPoint);
         OnItemPickedUp?.Invoke(HeldItem);
-    }
-
-    private void HandleConfirmed()
-    {
-        HeldItem.Handles.OnConfirmed -= HandleConfirmed;
-        HeldItem.Handles.OnCancelled -= HandleCancelled;
-
-        ItemBase placed = HeldItem;
-        placed.OnPlaced(placed.transform.position, placed.transform.rotation);
-        HeldItem = null;
-        OnItemPlaced?.Invoke(placed);
-    }
-
-    private void HandleCancelled()
-    {
-        HeldItem.Handles.OnConfirmed -= HandleConfirmed;
-        HeldItem.Handles.OnCancelled -= HandleCancelled;
-
-        // Return to hand
-        HeldItem.OnPickedUp(holdPoint);
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, pickupRadius);
     }
 }

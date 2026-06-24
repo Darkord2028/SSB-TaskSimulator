@@ -213,8 +213,6 @@ namespace SSB
 
         private void UpdateJump()
         {
-            if (itemHandler != null && itemHandler.IsPlacing) return;
-
             bool canJump = coyoteTimeCounter > 0f && jumpBufferCounter > 0f && verticalVelocity <= 0f;
 
             if (canJump)
@@ -231,17 +229,6 @@ namespace SSB
 
         private void CalculateMovement()
         {
-            // Freeze player during placement
-            if (itemHandler != null && itemHandler.IsPlacing)
-            {
-                targetMovementVelocity = Vector3.zero;
-                currentMovementVelocity = Vector3.MoveTowards(
-                    currentMovementVelocity, Vector3.zero, deceleration * Time.deltaTime);
-                currentSpeed = currentMovementVelocity.magnitude;
-                moveAmount = 0f;
-                return;
-            }
-
             moveAmount = Mathf.Clamp01(Mathf.Abs(movementInput.x) + Mathf.Abs(movementInput.y));
 
             float targetSpeed = 0f;
@@ -340,34 +327,21 @@ namespace SSB
         public void OnCancelInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-
-            if (context.performed)
-                itemHandler?.TryCancelPlacement();
         }
 
         public void OnRotatePlacementInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-
-            if (context.performed)
-                itemHandler?.RotatePlacement(context.ReadValue<float>());
         }
 
         public void OnClickInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-
-            if (context.started)
-                itemHandler?.PointerDown();
-            if (context.canceled)
-                itemHandler?.PointerUp();
         }
 
         public void OnPointerPositionInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-
-            itemHandler?.UpdatePointerPosition(context.ReadValue<Vector2>());
         }
 
         public void OnTeleportInput(InputAction.CallbackContext context)

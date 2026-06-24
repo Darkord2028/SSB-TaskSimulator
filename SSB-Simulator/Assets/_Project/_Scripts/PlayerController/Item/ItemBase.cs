@@ -1,26 +1,33 @@
 using UnityEngine;
 
+public enum ItemType
+{
+    None,
+    Plank,
+    Balli,
+    Rope
+}
 public abstract class ItemBase : MonoBehaviour, IPickable
 {
     public abstract string ItemName { get; }
+    public abstract ItemType Type { get; }
     public abstract Sprite ItemSprite { get; }
 
     public bool IsHeld { get; private set; }
     public virtual bool CanPickUp => !IsHeld;
-
-    public PlacementHandles Handles { get; private set; }
 
     [Header("Physics")]
     [SerializeField] private bool keepPhysicsOnPlaced = true;
 
     private Rigidbody _rb;
     private Collider[] _colliders;
+    private Outline _outline;
 
     protected virtual void Awake()
     {
         _rb = GetComponent<Rigidbody>();
         _colliders = GetComponents<Collider>();
-        Handles = GetComponent<PlacementHandles>();
+        _outline = GetComponent<Outline>();
     }
 
 
@@ -75,4 +82,6 @@ public abstract class ItemBase : MonoBehaviour, IPickable
             _rb.isKinematic = !keepPhysicsOnPlaced;
         }
     }
+
+    public Outline GetOutline => _outline;
 }

@@ -150,7 +150,7 @@ PrefabInstance:
       addedObject: {fileID: 4909366751275596874}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2990024309441897094}
+      addedObject: {fileID: 8846574167949833177}
   m_SourcePrefab: {fileID: 100100000, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
 --- !u!1 &6185881657653027178 stripped
 GameObject:
@@ -385,12 +385,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0697fa8e125d3ca43931417df845e727, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerItemHandler
-  pickupRadius: 2
+  interactRadius: 2
   groundMask:
     serializedVersion: 2
     m_Bits: 64
+  itemMask:
+    serializedVersion: 2
+    m_Bits: 1
+  placePointMask:
+    serializedVersion: 2
+    m_Bits: 256
+  maxHitsToDetect: 10
   holdPoint: {fileID: 2673807856488338674}
---- !u!114 &2990024309441897094
+--- !u!114 &8846574167949833177
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -399,20 +406,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 6185881657653027178}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cf5c37c571344bd4e9640bd2c2dc7be8, type: 3}
+  m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ItemPlacementController
-  playerTransform: {fileID: 6814925056870923216}
-  cameraReference: {fileID: 0}
-  placementMoveSpeed: 8
-  rotationStep: 45
-  groundRayHeight: 5
-  positionSmoothSpeed: 15
-  initialDistance: 2
-  placementSurfaceMask:
-    serializedVersion: 2
-    m_Bits: 65
-  alignToSurfaceNormal: 1
+  m_EditorClassIdentifier: Assembly-CSharp::Outline
+  outlineMode: 0
+  outlineColor: {r: 0, g: 0, b: 0, a: 1}
+  outlineWidth: 4
+  precomputeOutline: 0
+  bakeKeys: []
+  bakeValues: []
 --- !u!4 &6814925056870923216 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
