@@ -167,14 +167,16 @@ public class PlayerItemHandler : MonoBehaviour
         HeldItem.transform.SetParent(null);
         ItemBase placedItem = HeldItem;
 
+        ItemPlacePoint pointToAssign = _currentTargetPlacePoint;
+
         if (_currentTargetPlacePoint != null)
         {
             placedItem.transform.position = _currentTargetPlacePoint.transform.position;
             placedItem.transform.rotation = _currentTargetPlacePoint.transform.rotation;
 
             _currentTargetPlacePoint.Occupy();
-
             _currentTargetPlacePoint.SetHighlight(false);
+
             _currentTargetPlacePoint = null;
         }
         else
@@ -187,7 +189,7 @@ public class PlayerItemHandler : MonoBehaviour
             placedItem.transform.position = spawnPos;
         }
 
-        placedItem.OnPlaced(placedItem.transform.position, placedItem.transform.rotation);
+        placedItem.OnPlaced(pointToAssign);
 
         HeldItem = null;
         OnItemPlaced?.Invoke(placedItem);

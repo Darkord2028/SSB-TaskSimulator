@@ -25,7 +25,7 @@ public class ItemPlacePoint : MonoBehaviour
     {
         if (_feedbackRenderer == null || IsOccupied) return;
 
-        _feedbackRenderer.enabled = true;
+        _feedbackRenderer.enabled = isHighlighted;
         _feedbackRenderer.material = isHighlighted ? _highlightMaterial : _defaultMaterial;
     }
 

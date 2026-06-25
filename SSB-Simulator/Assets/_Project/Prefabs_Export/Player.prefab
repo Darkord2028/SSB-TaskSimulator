@@ -354,11 +354,12 @@ MonoBehaviour:
   airControlMultiplier: 0.4
   gravity: -20
   maxFallSpeed: -40
-  groundedDownForce: -2
+  groundedDownForce: -8
   jumpForce: 10
   coyoteTime: 0.15
   jumpBufferTime: 0.1
-  groundCheckRadius: 0.1
+  jumpCooldownTime: 0.25
+  groundCheckRadius: 0.35
   groundMask:
     serializedVersion: 2
     m_Bits: 65

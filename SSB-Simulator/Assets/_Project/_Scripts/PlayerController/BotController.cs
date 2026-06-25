@@ -165,6 +165,11 @@ namespace SSB
                 groundCheck.position, groundCheckRadius, groundHitColliders, groundMask);
             isGrounded = hitCount > 0;
 
+            if (characterController.isGrounded && isGrounded == false)
+            {
+                isGrounded = true;
+            }
+
             isOnSlope = false;
             if (isGrounded)
             {

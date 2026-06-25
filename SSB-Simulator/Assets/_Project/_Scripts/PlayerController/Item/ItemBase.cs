@@ -14,6 +14,9 @@ public abstract class ItemBase : MonoBehaviour, IPickable
     public abstract Sprite ItemSprite { get; }
 
     public bool IsHeld { get; private set; }
+
+    public ItemPlacePoint AssignedPoint { get; private set; }
+
     public virtual bool CanPickUp => !IsHeld;
 
     [Header("Physics")]
@@ -37,6 +40,12 @@ public abstract class ItemBase : MonoBehaviour, IPickable
     public virtual void OnPickedUp(Transform holdPoint)
     {
         IsHeld = true;
+
+        if (AssignedPoint != null)
+        {
+            AssignedPoint.Vacate();
+            AssignedPoint = null;
+        }
 
         if (_rb != null)
             _rb.isKinematic = true;
@@ -73,6 +82,23 @@ public abstract class ItemBase : MonoBehaviour, IPickable
         transform.SetParent(null);
         transform.position = position;
         transform.rotation = rotation;
+
+        foreach (var col in _colliders)
+            col.enabled = true;
+
+        if (_rb != null)
+        {
+            _rb.isKinematic = !keepPhysicsOnPlaced;
+        }
+    }
+
+    public virtual void OnPlaced(ItemPlacePoint placePoint)
+    {
+        IsHeld = false;
+
+        AssignedPoint = placePoint;
+
+        transform.SetParent(null);
 
         foreach (var col in _colliders)
             col.enabled = true;
