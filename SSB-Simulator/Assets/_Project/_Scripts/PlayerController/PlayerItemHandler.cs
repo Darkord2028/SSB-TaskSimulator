@@ -1,5 +1,8 @@
 using System;
+using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
+using SSB;
 
 public class PlayerItemHandler : MonoBehaviour
 {
@@ -7,11 +10,15 @@ public class PlayerItemHandler : MonoBehaviour
     [SerializeField] private float interactRadius = 2f;
     [SerializeField] private LayerMask groundMask;
     [SerializeField] private LayerMask itemMask;
-    [SerializeField] private LayerMask placePointMask; // NEW: Put your place points on this layer
+    [SerializeField] private LayerMask placePointMask;
     [SerializeField] private int maxHitsToDetect = 10;
 
     [Header("References")]
     [SerializeField] private Transform holdPoint;
+
+    [Header("Events")]
+    [SerializeField] private UnityEvent OnCorrectPlacement;
+    [SerializeField] private UnityEvent OnWrongPlacement;
 
     public ItemBase HeldItem { get; private set; }
     public bool HasItem => HeldItem != null;
@@ -19,9 +26,10 @@ public class PlayerItemHandler : MonoBehaviour
     public event Action<ItemBase> OnItemPickedUp;
     public event Action<ItemBase> OnItemPlaced;
 
+    private BotController _botController;
+
     private ItemBase _currentTargetItem;
     private ItemPlacePoint _currentTargetPlacePoint;
-
     private Collider[] _hitColliders;
 
     private void Awake()
@@ -29,12 +37,16 @@ public class PlayerItemHandler : MonoBehaviour
         _hitColliders = new Collider[maxHitsToDetect];
     }
 
+    private void Start()
+    {
+        _botController = GetComponent<BotController>();
+    }
+
     private void Update()
     {
         if (!HasItem)
         {
             UpdatePickupTarget();
-
             if (_currentTargetPlacePoint != null)
             {
                 _currentTargetPlacePoint.SetHighlight(false);
@@ -44,7 +56,6 @@ public class PlayerItemHandler : MonoBehaviour
         else
         {
             UpdatePlacePointTarget();
-
             if (_currentTargetItem != null)
             {
                 SetOutline(_currentTargetItem, false);
@@ -59,7 +70,6 @@ public class PlayerItemHandler : MonoBehaviour
         float highestDot = -1f;
 
         int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, placePointMask);
-
         if (hitCount > 0)
         {
             Vector3 playerPos = transform.position;
@@ -70,20 +80,18 @@ public class PlayerItemHandler : MonoBehaviour
             for (int i = 0; i < hitCount; i++)
             {
                 ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
+                if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type)
+                    continue;
 
-                if (placePoint != null && !placePoint.IsOccupied && placePoint.RequiredType == HeldItem.Type)
+                Vector3 dirToPoint = placePoint.transform.position - playerPos;
+                dirToPoint.y = 0;
+                dirToPoint.Normalize();
+
+                float dot = Vector3.Dot(playerForward, dirToPoint);
+                if (dot > 0f && dot > highestDot)
                 {
-                    Vector3 dirToPoint = placePoint.transform.position - playerPos;
-                    dirToPoint.y = 0;
-                    dirToPoint.Normalize();
-
-                    float dot = Vector3.Dot(playerForward, dirToPoint);
-
-                    if (dot > 0f && dot > highestDot)
-                    {
-                        highestDot = dot;
-                        bestPoint = placePoint;
-                    }
+                    highestDot = dot;
+                    bestPoint = placePoint;
                 }
             }
         }
@@ -106,7 +114,6 @@ public class PlayerItemHandler : MonoBehaviour
         float highestDot = -1f;
 
         int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, itemMask);
-
         if (hitCount > 0)
         {
             Vector3 playerPos = transform.position;
@@ -128,7 +135,6 @@ public class PlayerItemHandler : MonoBehaviour
                     dirToItem.Normalize();
 
                     float dot = Vector3.Dot(playerForward, dirToItem);
-
                     if (dot > 0f && dot > highestDot)
                     {
                         highestDot = dot;
@@ -166,18 +172,27 @@ public class PlayerItemHandler : MonoBehaviour
     {
         HeldItem.transform.SetParent(null);
         ItemBase placedItem = HeldItem;
-
         ItemPlacePoint pointToAssign = _currentTargetPlacePoint;
 
         if (_currentTargetPlacePoint != null)
         {
             placedItem.transform.position = _currentTargetPlacePoint.transform.position;
             placedItem.transform.rotation = _currentTargetPlacePoint.transform.rotation;
-
             _currentTargetPlacePoint.Occupy();
             _currentTargetPlacePoint.SetHighlight(false);
-
             _currentTargetPlacePoint = null;
+
+            if (pointToAssign.IsCorrectPlacement)
+            {
+                OnCorrectPlacement?.Invoke();
+            }
+            else
+            {
+                OnWrongPlacement?.Invoke();
+                StartCoroutine(ReturnItemToPlayer(placedItem, pointToAssign));
+                HeldItem = null;
+                return;
+            }
         }
         else
         {
@@ -190,9 +205,19 @@ public class PlayerItemHandler : MonoBehaviour
         }
 
         placedItem.OnPlaced(pointToAssign);
-
         HeldItem = null;
         OnItemPlaced?.Invoke(placedItem);
+    }
+
+    private IEnumerator ReturnItemToPlayer(ItemBase item, ItemPlacePoint point)
+    {
+        _botController.GetBotManager().ShowWrongPlacementPanel(true);
+        yield return new WaitForSeconds(0.5f);
+        _botController.GetBotManager().ShowWrongPlacementPanel(false);
+        point.Vacate();
+        item.OnPickedUp(holdPoint);
+        HeldItem = item;
+        OnItemPickedUp?.Invoke(HeldItem);
     }
 
     private void TryPickup()
@@ -200,7 +225,6 @@ public class PlayerItemHandler : MonoBehaviour
         if (_currentTargetItem == null || !_currentTargetItem.CanPickUp) return;
 
         HeldItem = _currentTargetItem;
-
         SetOutline(HeldItem, false);
         _currentTargetItem = null;
 

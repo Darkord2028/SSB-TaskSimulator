@@ -3,7 +3,8 @@ using UnityEngine;
 public class ItemPlacePoint : MonoBehaviour
 {
     [Header("Configuration")]
-    public ItemType RequiredType;
+    [SerializeField] ItemType RequiredType;
+    [SerializeField] private bool isCorrectPlacement = true;
 
     [Header("Visual Feedback")]
     [SerializeField] private MeshRenderer _feedbackRenderer;
@@ -11,6 +12,9 @@ public class ItemPlacePoint : MonoBehaviour
     [SerializeField] private Material _highlightMaterial;
 
     public bool IsOccupied { get; private set; }
+
+    public ItemType ItemType => RequiredType;
+    public bool IsCorrectPlacement => isCorrectPlacement;
 
     private void Awake()
     {

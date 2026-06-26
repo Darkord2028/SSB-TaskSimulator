@@ -15,6 +15,7 @@ public class BotManager : MonoBehaviour
     [Header("UI Config")]
     [SerializeField] private Transform buttonContainer;
     [SerializeField] private GameObject buttonPrefab;
+    [SerializeField] private GameObject wrongItemPlacementPanel;
 
     [Header("Camera Config")]
     [SerializeField] private CinemachineCamera cinemachineCamera;
@@ -40,6 +41,7 @@ public class BotManager : MonoBehaviour
 
             BotController botController = botInstance.GetComponent<BotController>();
             _spawnedBots.Add(i, botController);
+            botController.SetBotManager(this);
 
             GameObject buttonInstance = Instantiate(buttonPrefab, buttonContainer);
             buttonInstance.name = $"Button_{i + 1}";
@@ -83,5 +85,10 @@ public class BotManager : MonoBehaviour
 
             cinemachineCamera.PreviousStateIsValid = false;
         }
+    }
+
+    public void ShowWrongPlacementPanel(bool show)
+    {
+        wrongItemPlacementPanel.gameObject.SetActive(show);
     }
 }
