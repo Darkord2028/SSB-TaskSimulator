@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class ItemPlacePoint : MonoBehaviour
@@ -15,6 +16,8 @@ public class ItemPlacePoint : MonoBehaviour
 
     public ItemType ItemType => RequiredType;
     public bool IsCorrectPlacement => isCorrectPlacement;
+
+    public event Action OnStateChanged;
 
     private void Awake()
     {
@@ -37,10 +40,14 @@ public class ItemPlacePoint : MonoBehaviour
     {
         IsOccupied = true;
         if (_feedbackRenderer != null) _feedbackRenderer.enabled = false;
+
+        OnStateChanged?.Invoke();
     }
 
     public void Vacate()
     {
         IsOccupied = false;
+
+        OnStateChanged?.Invoke();
     }
 }

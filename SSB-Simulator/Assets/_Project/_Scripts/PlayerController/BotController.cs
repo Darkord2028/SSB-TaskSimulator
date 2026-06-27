@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,7 +18,6 @@ namespace SSB
         [SerializeField] private float maxFallSpeed = -40f;
         [SerializeField] private float groundedDownForce = -2f;
         [SerializeField] private float jumpForce = 10f;
-        [SerializeField] private float variableJumpMultiplier = 0.5f;
 
         [Header("Ground Check")]
         [SerializeField] private float groundCheckRadius = 0.35f;
@@ -26,8 +26,8 @@ namespace SSB
 
         [Header("Hazard & Respawn")]
         [SerializeField] private LayerMask hazardMask;
-        [SerializeField] private float requiredSafeTime = 1.0f; // Seconds on ground before saving spot
-        [SerializeField] private float respawnHeightOffset = 1.0f; // Prevents clipping into the floor
+        [SerializeField] private float requiredSafeTime = 1.0f;
+        [SerializeField] private float respawnHeightOffset = 1.0f;
 
         [Header("Physics Push")]
         [SerializeField] private float pushForce = 50f;
@@ -36,6 +36,9 @@ namespace SSB
         [Header("References")]
         [SerializeField] private Transform cameraReference;
         [SerializeField] private Transform teleportPosition;
+
+        [Header("UI")]
+        [SerializeField] private TextMeshProUGUI chestNumberText;
 
         [Header("Debug")]
         [SerializeField] private bool isGrounded;
@@ -48,7 +51,6 @@ namespace SSB
         private static readonly int AnimJump = Animator.StringToHash("jump");
 
         private Vector2 movementInput;
-        private bool jumpInputPressed;
         private bool isJumping;
 
         private float verticalVelocity;
@@ -91,7 +93,6 @@ namespace SSB
 
             if (IsPossessed)
             {
-                UpdateJump();
                 CalculateMovement();
                 HandleRotation();
             }
@@ -106,10 +107,9 @@ namespace SSB
             UpdateAnimator();
         }
 
-        // --- NEW: Trigger-Based Hazard Detection ---
+
         private void OnTriggerEnter(Collider other)
         {
-            // Check if the object we collided with is in the hazard mask
             if (((1 << other.gameObject.layer) & hazardMask) != 0)
             {
                 RespawnAtSafePosition();
@@ -120,7 +120,6 @@ namespace SSB
         {
             Rigidbody hitRb = hit.collider.attachedRigidbody;
 
-            // Also check for hazards here, just in case the hazard is solid and not a trigger
             if (((1 << hit.gameObject.layer) & hazardMask) != 0)
             {
                 RespawnAtSafePosition();
@@ -159,7 +158,6 @@ namespace SSB
             return hitCount > 0 || characterController.isGrounded;
         }
 
-        // --- NEW: Time-Gated Safe Position Saving ---
         private void UpdateSafePosition()
         {
             if (isGrounded && !isJumping)
@@ -168,22 +166,18 @@ namespace SSB
                 if (safeGroundedTimer >= requiredSafeTime)
                 {
                     lastSafePosition = transform.position;
-                    // Cap the timer so it doesn't count up forever
                     safeGroundedTimer = requiredSafeTime;
                 }
             }
             else
             {
-                // Reset the timer the moment they leave the ground
                 safeGroundedTimer = 0f;
             }
         }
 
-        // --- NEW: Clean Respawn Logic ---
         private void RespawnAtSafePosition()
         {
             characterController.enabled = false;
-            // Add a slight height offset so the player drops slightly onto the floor
             transform.position = lastSafePosition + (Vector3.up * respawnHeightOffset);
             characterController.enabled = true;
 
@@ -205,9 +199,6 @@ namespace SSB
 
         private void UpdateJump()
         {
-            if (!jumpInputPressed) return;
-            jumpInputPressed = false;
-
             if (isGrounded && !isJumping)
             {
                 isJumping = true;
@@ -276,13 +267,9 @@ namespace SSB
         public void OnJumpInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-            if (context.performed)
+            if (context.started)
             {
-                jumpInputPressed = true;
-            }
-            if (context.canceled && isJumping && verticalVelocity > 0f)
-            {
-                verticalVelocity *= variableJumpMultiplier;
+                UpdateJump();
             }
         }
 
@@ -310,6 +297,8 @@ namespace SSB
         #region Set Functions
 
         public void SetBotManager(BotManager botManager) => _botManager = botManager;
+
+        public void SetChestNumber(int number) => chestNumberText.text = number.ToString();
 
         #endregion
 

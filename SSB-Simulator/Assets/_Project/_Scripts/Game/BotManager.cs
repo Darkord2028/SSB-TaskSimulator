@@ -32,7 +32,7 @@ public class BotManager : MonoBehaviour
     {
         for (int i = 0; i < botCount; ++i)
         {
-            Vector3 spawnPos = new Vector3(transform.position.x + currentSpawnSpace, transform.position.y, transform.position.z);
+            Vector3 spawnPos = new Vector3(transform.position.x, transform.position.y, transform.position.z + currentSpawnSpace);
 
             currentSpawnSpace += botSpawnSpace;
 
@@ -45,6 +45,8 @@ public class BotManager : MonoBehaviour
 
             GameObject buttonInstance = Instantiate(buttonPrefab, buttonContainer);
             buttonInstance.name = $"Button_{i + 1}";
+
+            botController.SetChestNumber(i + 1);
 
             TextMeshProUGUI buttonText = buttonInstance.GetComponentInChildren<TextMeshProUGUI>();
             if (buttonText != null)
