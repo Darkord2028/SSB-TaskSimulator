@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -22,10 +23,12 @@ namespace SSB
         [Header("Ground Check")]
         [SerializeField] private float groundCheckRadius = 0.35f;
         [SerializeField] private LayerMask groundMask;
+        [SerializeField] private LayerMask itemMask;
         [SerializeField] private Transform groundCheck;
 
         [Header("Hazard & Respawn")]
         [SerializeField] private LayerMask hazardMask;
+        [SerializeField] private float hazardPanelShowTime = 1.0f;
         [SerializeField] private float requiredSafeTime = 1.0f;
         [SerializeField] private float respawnHeightOffset = 1.0f;
 
@@ -69,6 +72,7 @@ namespace SSB
         private PlayerItemHandler itemHandler;
 
         private Collider[] groundHitColliders = new Collider[4];
+        private Collider[] itemHitColliders = new Collider[4];
 
         void Start()
         {
@@ -158,9 +162,18 @@ namespace SSB
             return hitCount > 0 || characterController.isGrounded;
         }
 
+        private bool CheckIfStandingOnItem()
+        {
+            int hitCount = Physics.OverlapSphereNonAlloc(
+                groundCheck.position, groundCheckRadius, itemHitColliders, itemMask);
+            return hitCount > 0;
+        }
+
         private void UpdateSafePosition()
         {
-            if (isGrounded && !isJumping)
+            bool isOnSafeGround = CheckGrounded() && !CheckIfStandingOnItem();
+
+            if (isOnSafeGround && !isJumping)
             {
                 safeGroundedTimer += Time.deltaTime;
                 if (safeGroundedTimer >= requiredSafeTime)
@@ -177,6 +190,8 @@ namespace SSB
 
         private void RespawnAtSafePosition()
         {
+            StartCoroutine(ShowTouchedHazardPanel(hazardPanelShowTime));
+
             characterController.enabled = false;
             transform.position = lastSafePosition + (Vector3.up * respawnHeightOffset);
             characterController.enabled = true;
@@ -184,6 +199,13 @@ namespace SSB
             verticalVelocity = 0f;
             currentMovementVelocity = Vector3.zero;
             safeGroundedTimer = 0f;
+        }
+
+        private IEnumerator ShowTouchedHazardPanel(float showTime)
+        {
+            _botManager.ShowHazardTouchedPanel(true);
+            yield return new WaitForSeconds(showTime);
+            _botManager.ShowHazardTouchedPanel(false);
         }
 
         private void UpdateGravity()

@@ -1007,7 +1007,10 @@ MonoBehaviour:
   groundCheckRadius: 0.16
   groundMask:
     serializedVersion: 2
-    m_Bits: 65
+    m_Bits: 2113
+  itemMask:
+    serializedVersion: 2
+    m_Bits: 2048
   groundCheck: {fileID: 2287860769174098292}
   hazardMask:
     serializedVersion: 2
@@ -1040,7 +1043,7 @@ MonoBehaviour:
     m_Bits: 64
   itemMask:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 2048
   placePointMask:
     serializedVersion: 2
     m_Bits: 256

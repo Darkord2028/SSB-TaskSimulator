@@ -15,10 +15,22 @@ public class BotManager : MonoBehaviour
     [Header("UI Config")]
     [SerializeField] private Transform buttonContainer;
     [SerializeField] private GameObject buttonPrefab;
-    [SerializeField] private GameObject wrongItemPlacementPanel;
+    [SerializeField] private TextMeshProUGUI infoPanelText;
+    [SerializeField] private TextMeshProUGUI timerText;
+
+    [Header("Text Info")]
+    [TextArea]
+    [SerializeField] private string wrongItemPlacementText;
+    [TextArea]
+    [SerializeField] private string touchedHazardArea;
+    [TextArea]
+    [SerializeField] private string itemOverloadText;
 
     [Header("Camera Config")]
     [SerializeField] private CinemachineCamera cinemachineCamera;
+
+    [Header("References")]
+    [SerializeField] private LevelGoal _levelGoal;
 
     private Dictionary<int, BotController> _spawnedBots = new Dictionary<int, BotController>();
     private float currentSpawnSpace;
@@ -26,6 +38,11 @@ public class BotManager : MonoBehaviour
     private void Start()
     {
         SpawnBots();
+    }
+
+    private void Update()
+    {
+        timerText.text = _levelGoal.GetFormattedTime();
     }
 
     private void SpawnBots()
@@ -91,6 +108,19 @@ public class BotManager : MonoBehaviour
 
     public void ShowWrongPlacementPanel(bool show)
     {
-        wrongItemPlacementPanel.gameObject.SetActive(show);
+        infoPanelText.text = wrongItemPlacementText;
+        infoPanelText.transform.parent.gameObject.SetActive(show);
+    }
+
+    public void ShowHazardTouchedPanel(bool show)
+    {
+        infoPanelText.text = touchedHazardArea;
+        infoPanelText.transform.parent.gameObject.SetActive(show);
+    }
+
+    public void ShowItemOverloadPanel(bool show)
+    {
+        infoPanelText.text = itemOverloadText;
+        infoPanelText.transform.parent.gameObject.SetActive(show);
     }
 }
