@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using SSB;
@@ -12,6 +11,11 @@ public class PlayerItemHandler : MonoBehaviour
     [SerializeField] private LayerMask itemMask;
     [SerializeField] private LayerMask placePointMask;
     [SerializeField] private int maxHitsToDetect = 10;
+
+    [Header("Item Passing")]
+    [SerializeField] private LayerMask playerMask;
+    [SerializeField] private Transform itemCheckPosition;
+    [SerializeField] private float passRange = 2f;
 
     [Header("References")]
     [SerializeField] private Transform holdPoint;
@@ -27,10 +31,20 @@ public class PlayerItemHandler : MonoBehaviour
     public event Action<ItemBase> OnItemPlaced;
 
     private BotController _botController;
-
     private ItemBase _currentTargetItem;
     private ItemPlacePoint _currentTargetPlacePoint;
+    private BotController _currentTargetPlayer;
     private Collider[] _hitColliders;
+    private RaycastHit[] _passHits = new RaycastHit[4];
+
+    private CountdownTimer _wrongPlacementTimer;
+    private ItemBase _pendingReturnItem;
+    private ItemPlacePoint _pendingReturnPoint;
+
+    private float _detectInterval = 0.1f;
+    private float _detectTimer;
+
+    #region Unity Callbacks
 
     private void Awake()
     {
@@ -44,9 +58,17 @@ public class PlayerItemHandler : MonoBehaviour
 
     private void Update()
     {
+        UpdateReturnTimer();
+
+        _detectTimer += Time.deltaTime;
+        if (_detectTimer < _detectInterval) return;
+        _detectTimer = 0f;
+
         if (!HasItem)
         {
             UpdatePickupTarget();
+            _currentTargetPlayer = null;
+
             if (_currentTargetPlacePoint != null)
             {
                 _currentTargetPlacePoint.SetHighlight(false);
@@ -56,6 +78,8 @@ public class PlayerItemHandler : MonoBehaviour
         else
         {
             UpdatePlacePointTarget();
+            UpdatePassTarget();
+
             if (_currentTargetItem != null)
             {
                 SetOutline(_currentTargetItem, false);
@@ -64,49 +88,9 @@ public class PlayerItemHandler : MonoBehaviour
         }
     }
 
-    private void UpdatePlacePointTarget()
-    {
-        ItemPlacePoint bestPoint = null;
-        float highestDot = -1f;
+    #endregion
 
-        int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, placePointMask);
-        if (hitCount > 0)
-        {
-            Vector3 playerPos = transform.position;
-            Vector3 playerForward = transform.forward;
-            playerForward.y = 0;
-            playerForward.Normalize();
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
-                if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type)
-                    continue;
-
-                Vector3 dirToPoint = placePoint.transform.position - playerPos;
-                dirToPoint.y = 0;
-                dirToPoint.Normalize();
-
-                float dot = Vector3.Dot(playerForward, dirToPoint);
-                if (dot > 0f && dot > highestDot)
-                {
-                    highestDot = dot;
-                    bestPoint = placePoint;
-                }
-            }
-        }
-
-        if (bestPoint != _currentTargetPlacePoint)
-        {
-            if (_currentTargetPlacePoint != null)
-                _currentTargetPlacePoint.SetHighlight(false);
-
-            _currentTargetPlacePoint = bestPoint;
-
-            if (_currentTargetPlacePoint != null)
-                _currentTargetPlacePoint.SetHighlight(true);
-        }
-    }
+    #region Target Detection
 
     private void UpdatePickupTarget()
     {
@@ -114,6 +98,7 @@ public class PlayerItemHandler : MonoBehaviour
         float highestDot = -1f;
 
         int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, itemMask);
+
         if (hitCount > 0)
         {
             Vector3 playerPos = transform.position;
@@ -156,16 +141,95 @@ public class PlayerItemHandler : MonoBehaviour
         }
     }
 
-    private void SetOutline(ItemBase item, bool state)
+    private void UpdatePlacePointTarget()
     {
-        Outline outline = item.GetOutline;
-        if (outline != null) outline.enabled = state;
+        ItemPlacePoint bestPoint = null;
+        float highestDot = -1f;
+
+        int hitCount = Physics.OverlapSphereNonAlloc(transform.position, interactRadius, _hitColliders, placePointMask);
+
+        if (hitCount > 0)
+        {
+            Vector3 playerPos = transform.position;
+            Vector3 playerForward = transform.forward;
+            playerForward.y = 0;
+            playerForward.Normalize();
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
+                if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type)
+                    continue;
+
+                Vector3 dirToPoint = placePoint.transform.position - playerPos;
+                dirToPoint.y = 0;
+                dirToPoint.Normalize();
+
+                float dot = Vector3.Dot(playerForward, dirToPoint);
+                if (dot > 0f && dot > highestDot)
+                {
+                    highestDot = dot;
+                    bestPoint = placePoint;
+                }
+            }
+        }
+
+        if (bestPoint != _currentTargetPlacePoint)
+        {
+            if (_currentTargetPlacePoint != null)
+                _currentTargetPlacePoint.SetHighlight(false);
+
+            _currentTargetPlacePoint = bestPoint;
+
+            if (_currentTargetPlacePoint != null)
+                _currentTargetPlacePoint.SetHighlight(true);
+        }
     }
+
+    private void UpdatePassTarget()
+    {
+        BotController bestPlayer = null;
+
+        Vector3 rayOrigin = itemCheckPosition != null
+            ? itemCheckPosition.position
+            : transform.position + Vector3.up * 0.5f;
+        Vector3 rayForward = itemCheckPosition != null
+            ? itemCheckPosition.forward
+            : transform.forward;
+
+        int hitCount = Physics.RaycastNonAlloc(rayOrigin, rayForward, _passHits, passRange, playerMask);
+
+        for (int i = 0; i < hitCount; i++)
+        {
+            BotController bot = _passHits[i].collider.GetComponent<BotController>();
+            if (bot == null || bot == _botController) continue;
+            bestPlayer = bot;
+            break;
+        }
+
+        _currentTargetPlayer = bestPlayer;
+    }
+
+    #endregion
+
+    #region Interact Actions
 
     public void TryInteract()
     {
         if (HasItem) PlaceItem();
         else TryPickup();
+    }
+
+    private void TryPickup()
+    {
+        if (_currentTargetItem == null || !_currentTargetItem.CanPickUp) return;
+
+        HeldItem = _currentTargetItem;
+        SetOutline(HeldItem, false);
+        _currentTargetItem = null;
+
+        HeldItem.OnPickedUp(holdPoint);
+        OnItemPickedUp?.Invoke(HeldItem);
     }
 
     private void PlaceItem()
@@ -189,7 +253,7 @@ public class PlayerItemHandler : MonoBehaviour
             else
             {
                 OnWrongPlacement?.Invoke();
-                StartCoroutine(ReturnItemToPlayer(placedItem, pointToAssign));
+                StartReturnItemToPlayer(placedItem, pointToAssign);
                 HeldItem = null;
                 return;
             }
@@ -198,10 +262,12 @@ public class PlayerItemHandler : MonoBehaviour
         {
             Vector3 spawnPos = transform.position;
             if (Physics.Raycast(spawnPos + Vector3.up * 5f, Vector3.down, out RaycastHit hit, 10f, groundMask))
-            {
                 spawnPos.y = hit.point.y;
-            }
-            placedItem.transform.position = spawnPos;
+
+            placedItem.OnDropped(spawnPos, transform.forward, 0f);
+            HeldItem = null;
+            OnItemPlaced?.Invoke(placedItem);
+            return;
         }
 
         placedItem.OnPlaced(pointToAssign);
@@ -209,26 +275,81 @@ public class PlayerItemHandler : MonoBehaviour
         OnItemPlaced?.Invoke(placedItem);
     }
 
-    private IEnumerator ReturnItemToPlayer(ItemBase item, ItemPlacePoint point)
+    public bool TryPassItem()
     {
-        _botController.GetBotManager().ShowWrongPlacementPanel(true);
-        yield return new WaitForSeconds(0.5f);
-        _botController.GetBotManager().ShowWrongPlacementPanel(false);
-        point.Vacate();
-        item.OnPickedUp(holdPoint);
+        if (_currentTargetPlayer == null) return false;
+
+        PlayerItemHandler targetHandler = _currentTargetPlayer.GetComponent<PlayerItemHandler>();
+        if (targetHandler == null || targetHandler.HasItem) return false;
+
+        ItemBase itemToPass = HeldItem;
+        HeldItem = null;
+
+        itemToPass.OnPickedUp(targetHandler.holdPoint);
+        targetHandler.ReceiveItem(itemToPass);
+
+        _currentTargetPlayer = null;
+        return true;
+    }
+
+    public void ReceiveItem(ItemBase item)
+    {
         HeldItem = item;
         OnItemPickedUp?.Invoke(HeldItem);
     }
 
-    private void TryPickup()
+    #endregion
+
+    #region Wrong Placement Return
+
+    private void StartReturnItemToPlayer(ItemBase item, ItemPlacePoint point)
     {
-        if (_currentTargetItem == null || !_currentTargetItem.CanPickUp) return;
-
-        HeldItem = _currentTargetItem;
-        SetOutline(HeldItem, false);
-        _currentTargetItem = null;
-
-        HeldItem.OnPickedUp(holdPoint);
-        OnItemPickedUp?.Invoke(HeldItem);
+        _pendingReturnItem = item;
+        _pendingReturnPoint = point;
+        _wrongPlacementTimer.Start(0.5f);
+        _botController.GetBotManager().ShowWrongPlacementPanel(true);
     }
+
+    private void UpdateReturnTimer()
+    {
+        _wrongPlacementTimer.Tick(Time.deltaTime);
+
+        if (_wrongPlacementTimer.JustFinished)
+        {
+            _botController.GetBotManager().ShowWrongPlacementPanel(false);
+            _pendingReturnPoint.Vacate();
+
+            if (!HasItem && _pendingReturnItem != null)
+            {
+                _pendingReturnItem.OnPickedUp(holdPoint);
+                HeldItem = _pendingReturnItem;
+                OnItemPickedUp?.Invoke(HeldItem);
+            }
+
+            _pendingReturnItem = null;
+            _pendingReturnPoint = null;
+        }
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private void SetOutline(ItemBase item, bool state)
+    {
+        Outline outline = item.GetOutline;
+        if (outline != null) outline.enabled = state;
+    }
+
+    #endregion
+
+    #region Gizmos
+
+    private void OnDrawGizmos()
+    {
+        if (itemCheckPosition != null)
+            Gizmos.DrawRay(itemCheckPosition.position, itemCheckPosition.forward * passRange);
+    }
+
+    #endregion
 }

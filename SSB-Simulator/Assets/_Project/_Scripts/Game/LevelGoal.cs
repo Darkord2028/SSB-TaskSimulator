@@ -9,24 +9,38 @@ namespace SSB
     {
         [Header("Win Conditions")]
         [SerializeField] private int totalTime = 900;
-        [SerializeField] private int botsRequired = 4;
         [SerializeField] private List<ItemPlacePoint> requiredItemDropPoints;
+
+        [Header("Hint")]
+        [SerializeField] private List<ItemPlacePoint> allPlacedItems;
+        [SerializeField] private float hintShowTime = 2.0f;
+        [SerializeField] private int hintTimePenalty = 300;
 
         [Header("Events")]
         public UnityEvent OnLevelComplete;
         public UnityEvent OnLevelLost;
 
+        public float CurrentTime => _currentTime;
+
+        private int botsRequired;
         private HashSet<BotController> _botsInZone = new HashSet<BotController>();
-        private bool _isLevelComplete = false;
-        private bool _isLevelLost = false;
+        private bool _isLevelComplete;
+        private bool _isLevelLost;
+        private bool _isHintTaken;
 
         private float _currentTime;
 
-        public float CurrentTime => _currentTime;
+        private CountdownTimer _hintTimer;
+
+        [Header("Debug")]
+        [SerializeField] private int BotsFinished;
+
+        #region Unity Callbacks
 
         private void Start()
         {
             _currentTime = totalTime;
+            botsRequired = GameContext.Instance.BotManager.BotCount;
 
             foreach (var point in requiredItemDropPoints)
             {
@@ -37,16 +51,26 @@ namespace SSB
 
         private void Update()
         {
-            if (_isLevelComplete || _isLevelLost) return;
-
-            if (_currentTime > 0)
+            _hintTimer.Tick(Time.deltaTime);
+            if (_hintTimer.JustFinished)
             {
-                _currentTime -= Time.deltaTime;
-
-                if (_currentTime <= 0)
+                foreach (ItemPlacePoint item in allPlacedItems)
                 {
-                    _currentTime = 0;
-                    TriggerLevelLost();
+                    item.SetHintHighlight(false);
+                    item.enabled = true;
+                }
+            }
+
+            if (!_isLevelComplete || !_isLevelLost)
+            {
+                if (_currentTime > 0)
+                {
+                    _currentTime -= Time.deltaTime;
+                    if (_currentTime <= 0)
+                    {
+                        _currentTime = 0;
+                        TriggerLevelLost();
+                    }
                 }
             }
         }
@@ -63,9 +87,10 @@ namespace SSB
         private void OnTriggerEnter(Collider other)
         {
             BotController bot = other.GetComponent<BotController>();
-            if (bot != null && !_botsInZone.Contains(bot))
+            if (bot != null)
             {
                 _botsInZone.Add(bot);
+                BotsFinished = _botsInZone.Count();
                 CheckWinCondition();
             }
         }
@@ -73,39 +98,42 @@ namespace SSB
         private void OnTriggerExit(Collider other)
         {
             BotController bot = other.GetComponent<BotController>();
-            if (bot != null && _botsInZone.Contains(bot))
-            {
+            if (bot != null)
                 _botsInZone.Remove(bot);
-            }
+                BotsFinished = _botsInZone.Count();
+
         }
+
+        #endregion
+
+        #region Win/Lose Logic
 
         private void CheckWinCondition()
         {
             if (_isLevelComplete) return;
-
             if (_botsInZone.Count < botsRequired) return;
 
-            bool allItemsPlaced = requiredItemDropPoints.All(point => point.IsOccupied);
+            bool allItemsPlaced = requiredItemDropPoints.All(p => p != null && p.IsOccupied);
             if (!allItemsPlaced) return;
 
             _isLevelComplete = true;
             OnLevelComplete?.Invoke();
 
-            foreach(ItemPlacePoint item in requiredItemDropPoints)
+            foreach (ItemPlacePoint item in requiredItemDropPoints)
             {
-                item.enabled = false;
+                if (item != null) item.enabled = false;
             }
-
-            Debug.Log("LEVEL COMPLETE: All bots and helping materials have crossed the finish line!");
         }
 
         private void TriggerLevelLost()
         {
             _isLevelLost = true;
             OnLevelLost?.Invoke();
-
-            Debug.Log("LEVEL FAILED: Time ran out!");
         }
+
+        #endregion
+
+        #region Public API
 
         public string GetFormattedTime()
         {
@@ -113,5 +141,27 @@ namespace SSB
             int seconds = Mathf.FloorToInt(_currentTime % 60);
             return string.Format("{0:00}:{1:00}", minutes, seconds);
         }
+
+        public void ShowHint()
+        {
+            if (_isLevelComplete || _isLevelLost) return;
+
+            foreach (ItemPlacePoint item in allPlacedItems)
+            {
+                if (item == null || item.IsEndGoal || !item.IsCorrectPlacement) continue;
+                item.SetHintHighlight(true);
+                item.enabled = false;
+            }
+
+            _hintTimer.Start(hintShowTime);
+
+            if (!_isHintTaken)
+            {
+                _isHintTaken = true;
+                _currentTime -= hintTimePenalty;
+            }
+        }
+
+        #endregion
     }
 }

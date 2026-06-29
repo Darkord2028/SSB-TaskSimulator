@@ -19,12 +19,9 @@ public class BotManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI timerText;
 
     [Header("Text Info")]
-    [TextArea]
-    [SerializeField] private string wrongItemPlacementText;
-    [TextArea]
-    [SerializeField] private string touchedHazardArea;
-    [TextArea]
-    [SerializeField] private string itemOverloadText;
+    [TextArea] [SerializeField] private string wrongItemPlacementText;
+    [TextArea] [SerializeField] private string touchedHazardArea;
+    [TextArea] [SerializeField] private string itemOverloadText;
 
     [Header("Camera Config")]
     [SerializeField] private CinemachineCamera cinemachineCamera;
@@ -32,8 +29,16 @@ public class BotManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private LevelGoal _levelGoal;
 
+    public int CurrentBotIndex => _currentBotIndex;
+    public int BotCount => botCount;
+
     private Dictionary<int, BotController> _spawnedBots = new Dictionary<int, BotController>();
-    private float currentSpawnSpace;
+    private int _currentBotIndex = -1;
+    private int _lastDisplayedSecond = -1;
+    private float _currentSpawnSpace;
+    private string _activeInfoText;
+
+    #region Unity Callbacks
 
     private void Start()
     {
@@ -42,63 +47,86 @@ public class BotManager : MonoBehaviour
 
     private void Update()
     {
-        timerText.text = _levelGoal.GetFormattedTime();
+        if (_levelGoal == null || timerText == null) return;
+
+        int currentSecond = Mathf.FloorToInt(_levelGoal.CurrentTime);
+        if (currentSecond != _lastDisplayedSecond)
+        {
+            _lastDisplayedSecond = currentSecond;
+            timerText.text = _levelGoal.GetFormattedTime();
+        }
+    }
+
+    #endregion
+
+    #region Spawning
+
+    protected virtual BotController SpawnBot(Vector3 position, Quaternion rotation, int index)
+    {
+        GameObject botInstance = Instantiate(botPrefab, position, rotation);
+        botInstance.name = $"Bot_{index + 1}";
+        return botInstance.GetComponent<BotController>();
     }
 
     private void SpawnBots()
     {
         for (int i = 0; i < botCount; ++i)
         {
-            Vector3 spawnPos = new Vector3(transform.position.x, transform.position.y, transform.position.z + currentSpawnSpace);
+            Vector3 spawnPos = new Vector3(
+                transform.position.x,
+                transform.position.y,
+                transform.position.z + _currentSpawnSpace);
 
-            currentSpawnSpace += botSpawnSpace;
+            _currentSpawnSpace += botSpawnSpace;
 
-            GameObject botInstance = Instantiate(botPrefab, spawnPos, Quaternion.identity);
-            botInstance.name = $"Bot_{i + 1}";
-
-            BotController botController = botInstance.GetComponent<BotController>();
+            BotController botController = SpawnBot(spawnPos, Quaternion.identity, i);
             _spawnedBots.Add(i, botController);
             botController.SetBotManager(this);
-
-            GameObject buttonInstance = Instantiate(buttonPrefab, buttonContainer);
-            buttonInstance.name = $"Button_{i + 1}";
-
             botController.SetChestNumber(i + 1);
 
-            TextMeshProUGUI buttonText = buttonInstance.GetComponentInChildren<TextMeshProUGUI>();
-            if (buttonText != null)
-            {
-                buttonText.text = $"{i + 1}";
-            }
-
-            int botIndex = i;
-            Button btn = buttonInstance.GetComponent<Button>();
-            btn.onClick.AddListener(() => SwitchToBot(botIndex));
+            CreateBotButton(i);
         }
 
         if (_spawnedBots.Count > 0)
-        {
             SwitchToBot(0);
-        }
     }
 
-    private void SwitchToBot(int index)
+    private void CreateBotButton(int index)
     {
-        foreach (KeyValuePair<int, BotController> kvp in _spawnedBots)
-        {
-            bool isTargetBot = (kvp.Key == index);
-            kvp.Value.IsPossessed = isTargetBot;
-        }
+        GameObject buttonInstance = Instantiate(buttonPrefab, buttonContainer);
+        buttonInstance.name = $"Button_{index + 1}";
+
+        TextMeshProUGUI buttonText = buttonInstance.GetComponentInChildren<TextMeshProUGUI>();
+        if (buttonText != null)
+            buttonText.text = $"{index + 1}";
+
+        int botIndex = index;
+        Button btn = buttonInstance.GetComponent<Button>();
+        btn.onClick.AddListener(() => SwitchToBot(botIndex));
+    }
+
+    #endregion
+
+    #region Bot Switching
+
+    public void SwitchToBot(int index)
+    {
+        if (_currentBotIndex == index) return;
+
+        if (_currentBotIndex >= 0 && _spawnedBots.TryGetValue(_currentBotIndex, out BotController prevBot))
+            prevBot.IsPossessed = false;
+
+        _currentBotIndex = index;
 
         if (_spawnedBots.TryGetValue(index, out BotController activeBot))
         {
+            activeBot.IsPossessed = true;
             cinemachineCamera.Target.TrackingTarget = activeBot.transform;
 
             CinemachineOrbitalFollow orbitalFollow = cinemachineCamera.GetComponent<CinemachineOrbitalFollow>();
             if (orbitalFollow != null)
             {
                 orbitalFollow.HorizontalAxis.Value = 0f;
-
                 orbitalFollow.VerticalAxis.Value = 20f;
             }
 
@@ -106,21 +134,46 @@ public class BotManager : MonoBehaviour
         }
     }
 
+    public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;
+
+    #endregion
+
+    #region Info Panels
+
     public void ShowWrongPlacementPanel(bool show)
     {
-        infoPanelText.text = wrongItemPlacementText;
-        infoPanelText.transform.parent.gameObject.SetActive(show);
+        ShowInfoPanel(wrongItemPlacementText, show);
     }
 
     public void ShowHazardTouchedPanel(bool show)
     {
-        infoPanelText.text = touchedHazardArea;
-        infoPanelText.transform.parent.gameObject.SetActive(show);
+        ShowInfoPanel(touchedHazardArea, show);
     }
 
     public void ShowItemOverloadPanel(bool show)
     {
-        infoPanelText.text = itemOverloadText;
-        infoPanelText.transform.parent.gameObject.SetActive(show);
+        ShowInfoPanel(itemOverloadText, show);
     }
+
+    private void ShowInfoPanel(string text, bool show)
+    {
+        if (infoPanelText == null) return;
+
+        if (show)
+        {
+            _activeInfoText = text;
+            infoPanelText.text = text;
+            infoPanelText.transform.parent.gameObject.SetActive(true);
+        }
+        else
+        {
+            if (_activeInfoText == text)
+            {
+                _activeInfoText = null;
+                infoPanelText.transform.parent.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    #endregion
 }

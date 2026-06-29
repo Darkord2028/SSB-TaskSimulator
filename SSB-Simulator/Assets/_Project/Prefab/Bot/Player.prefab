@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2489142775511649959
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8636656920837980215}
+  m_Layer: 9
+  m_Name: ItemCheckPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8636656920837980215
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2489142775511649959}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.2, z: 0.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6814925056870923216}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5501998305290432865
 GameObject:
   m_ObjectHideFlags: 0
@@ -781,6 +812,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2673807856488338674}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8636656920837980215}
     - targetCorrespondingSourceObject: {fileID: -6317818615819501424, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1424334534747215503}
@@ -912,8 +946,8 @@ MonoBehaviour:
   - m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2185046512948848685}
-        m_TargetAssemblyTypeName: NewBotController, Assembly-CSharp
-        m_MethodName: OnCancelInput
+        m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
+        m_MethodName: OnItemPassInput
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -923,33 +957,13 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-    m_ActionId: 0d987737-5c88-4419-96ea-2e939aa61680
-    m_ActionName: 'PlayerControls/Cancel[/Keyboard/c]'
-  - m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 2185046512948848685}
-        m_TargetAssemblyTypeName: NewBotController, Assembly-CSharp
-        m_MethodName: OnRotatePlacementInput
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-    m_ActionId: 64c0b4dd-c245-423f-b288-1bc78e80f036
-    m_ActionName: 'PlayerControls/RotatePlacement[/Mouse/scroll/down,/Mouse/scroll/up]'
-  - m_PersistentCalls:
-      m_Calls: []
-    m_ActionId: a7867bf6-0713-4350-9f1a-dd0688ca796b
-    m_ActionName: 'PlayerControls/MoveItem[/Mouse/scroll/y]'
+    m_ActionId: 8f40faa9-fa39-4f3b-a1fc-944e7da56baf
+    m_ActionName: PlayerControls/PassItem
   - m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2185046512948848685}
         m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
-        m_MethodName: OnClickInput
+        m_MethodName: OnHintInput
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -959,25 +973,8 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-    m_ActionId: afa17019-ce5c-456e-a9ef-89388a13dbd3
-    m_ActionName: 'PlayerControls/AxisController[/Mouse/leftButton]'
-  - m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 2185046512948848685}
-        m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
-        m_MethodName: OnPointerPositionInput
-        m_Mode: 0
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-    m_ActionId: a70bc954-f5f7-495c-96d1-a9731b22acf8
-    m_ActionName: 'PlayerControls/PointerPosition[/Mouse/position,/Device Simulator
-      Touchscreen/position]'
+    m_ActionId: 534b18e8-3359-4883-b96e-8db46b4f15df
+    m_ActionName: 'PlayerControls/Hint[/Keyboard/h]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: PlayerControls
@@ -1015,6 +1012,7 @@ MonoBehaviour:
   hazardMask:
     serializedVersion: 2
     m_Bits: 1024
+  hazardPanelShowTime: 1
   requiredSafeTime: 1
   respawnHeightOffset: 1
   pushForce: 50
@@ -1048,6 +1046,11 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   maxHitsToDetect: 10
+  playerMask:
+    serializedVersion: 2
+    m_Bits: 512
+  itemCheckPosition: {fileID: 8636656920837980215}
+  passRange: 0.3
   holdPoint: {fileID: 2673807856488338674}
   OnCorrectPlacement:
     m_PersistentCalls:

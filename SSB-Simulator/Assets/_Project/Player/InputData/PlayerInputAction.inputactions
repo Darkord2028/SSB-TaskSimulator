@@ -43,49 +43,22 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Cancel",
+                    "name": "PassItem",
                     "type": "Button",
-                    "id": "0d987737-5c88-4419-96ea-2e939aa61680",
+                    "id": "8f40faa9-fa39-4f3b-a1fc-944e7da56baf",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
                 },
                 {
-                    "name": "RotatePlacement",
-                    "type": "Value",
-                    "id": "64c0b4dd-c245-423f-b288-1bc78e80f036",
-                    "expectedControlType": "Axis",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
-                },
-                {
-                    "name": "MoveItem",
-                    "type": "Value",
-                    "id": "a7867bf6-0713-4350-9f1a-dd0688ca796b",
-                    "expectedControlType": "Axis",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
-                },
-                {
-                    "name": "AxisController",
+                    "name": "Hint",
                     "type": "Button",
-                    "id": "afa17019-ce5c-456e-a9ef-89388a13dbd3",
+                    "id": "534b18e8-3359-4883-b96e-8db46b4f15df",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
-                },
-                {
-                    "name": "PointerPosition",
-                    "type": "Value",
-                    "id": "a70bc954-f5f7-495c-96d1-a9731b22acf8",
-                    "expectedControlType": "Vector2",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
                 }
             ],
             "bindings": [
@@ -190,78 +163,23 @@
                 },
                 {
                     "name": "",
-                    "id": "d9eadd54-f61e-4da5-95c3-0c203bfe9568",
-                    "path": "<Keyboard>/c",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Cancel",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "Q/E",
-                    "id": "9e0deb26-001b-4fb5-a5b1-189cb6989b7b",
-                    "path": "1DAxis",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "RotatePlacement",
-                    "isComposite": true,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "negative",
-                    "id": "e336fc7a-878a-4b7a-9b1c-76c85bcf1c5b",
+                    "id": "2eba7adc-0fe8-4fed-951a-7ff42e70c1d0",
                     "path": "<Keyboard>/q",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "RotatePlacement",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "positive",
-                    "id": "eb32801f-fc2e-4eec-9d1d-e9b52529986d",
-                    "path": "<Keyboard>/e",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "RotatePlacement",
-                    "isComposite": false,
-                    "isPartOfComposite": true
-                },
-                {
-                    "name": "",
-                    "id": "a8301752-3c7e-491b-b522-12031a7bb5e5",
-                    "path": "<Mouse>/scroll/y",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "MoveItem",
+                    "action": "PassItem",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
-                    "id": "cbaabec4-e227-4159-a6b5-f5cd7fa59dd8",
-                    "path": "<Mouse>/leftButton",
+                    "id": "14d9a1fd-5db5-4671-a61b-33a9475eb214",
+                    "path": "<Keyboard>/h",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "AxisController",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "ef55ae9d-63b0-4e1a-a67c-acf3060511a4",
-                    "path": "<Pointer>/position",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "PointerPosition",
+                    "action": "Hint",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

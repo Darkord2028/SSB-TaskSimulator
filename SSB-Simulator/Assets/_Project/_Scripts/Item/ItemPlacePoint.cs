@@ -4,8 +4,9 @@ using UnityEngine;
 public class ItemPlacePoint : MonoBehaviour
 {
     [Header("Configuration")]
-    [SerializeField] ItemType RequiredType;
+    [SerializeField] private ItemType RequiredType;
     [SerializeField] private bool isCorrectPlacement = true;
+    [SerializeField] private bool isEndGoal = false;
 
     [Header("Visual Feedback")]
     [SerializeField] private MeshRenderer _feedbackRenderer;
@@ -13,9 +14,9 @@ public class ItemPlacePoint : MonoBehaviour
     [SerializeField] private Material _highlightMaterial;
 
     public bool IsOccupied { get; private set; }
-
     public ItemType ItemType => RequiredType;
     public bool IsCorrectPlacement => isCorrectPlacement;
+    public bool IsEndGoal => isEndGoal;
 
     public event Action OnStateChanged;
 
@@ -36,18 +37,23 @@ public class ItemPlacePoint : MonoBehaviour
         _feedbackRenderer.material = isHighlighted ? _highlightMaterial : _defaultMaterial;
     }
 
+    public void SetHintHighlight(bool isHighlighted)
+    {
+        if (_feedbackRenderer == null) return;
+        _feedbackRenderer.enabled = isHighlighted;
+        _feedbackRenderer.material = isHighlighted ? _highlightMaterial : _defaultMaterial;
+    }
+
     public void Occupy()
     {
         IsOccupied = true;
         if (_feedbackRenderer != null) _feedbackRenderer.enabled = false;
-
         OnStateChanged?.Invoke();
     }
 
     public void Vacate()
     {
         IsOccupied = false;
-
         OnStateChanged?.Invoke();
     }
 }

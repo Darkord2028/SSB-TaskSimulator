@@ -1,4 +1,3 @@
-using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -53,16 +52,16 @@ namespace SSB
         private static readonly int AnimIsGrounded = Animator.StringToHash("isGrounded");
         private static readonly int AnimJump = Animator.StringToHash("jump");
 
-        private Vector2 movementInput;
-        private bool isJumping;
+        private BotInput _currentInput;
+        private BotInput _pendingInput;
+        private CountdownTimer _hazardPanelTimer;
 
+        private bool isJumping;
         private float verticalVelocity;
         private float moveAmount;
-
         private Vector3 currentMovementVelocity;
         private Vector3 targetMovementVelocity;
         private Vector3 flatMoveDirection;
-
         private Vector3 lastSafePosition;
         private float safeGroundedTimer;
 
@@ -74,76 +73,55 @@ namespace SSB
         private Collider[] groundHitColliders = new Collider[4];
         private Collider[] itemHitColliders = new Collider[4];
 
-        void Start()
+        #region Unity Callbacks
+
+        private void Start()
         {
             characterController = GetComponent<CharacterController>();
             animator = GetComponent<Animator>();
             itemHandler = GetComponent<PlayerItemHandler>();
 
-            if (cameraReference == null) cameraReference = Camera.main.transform;
+            if (cameraReference == null)
+            {
+                Camera mainCam = Camera.main;
+                if (mainCam != null) cameraReference = mainCam.transform;
+            }
 
             lastSafePosition = transform.position;
         }
 
-        void Update()
+        private void Update()
         {
-            isGrounded = CheckGrounded();
-
-            if (isGrounded && isJumping)
-                isJumping = false;
-
-            UpdateSafePosition();
-            UpdateGravity();
-
-            if (IsPossessed)
-            {
-                CalculateMovement();
-                HandleRotation();
-            }
-            else
-            {
-                moveAmount = 0f;
-                flatMoveDirection = Vector3.zero;
-                currentMovementVelocity = Vector3.MoveTowards(currentMovementVelocity, Vector3.zero, deceleration * Time.deltaTime);
-            }
-
-            ApplyFinalMovement();
+            Simulate(Time.deltaTime);
             UpdateAnimator();
         }
-
 
         private void OnTriggerEnter(Collider other)
         {
             if (((1 << other.gameObject.layer) & hazardMask) != 0)
-            {
                 RespawnAtSafePosition();
-            }
         }
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            Rigidbody hitRb = hit.collider.attachedRigidbody;
-
             if (((1 << hit.gameObject.layer) & hazardMask) != 0)
             {
                 RespawnAtSafePosition();
                 return;
             }
 
+            Rigidbody hitRb = hit.collider.attachedRigidbody;
             if (hitRb == null || hitRb.isKinematic) return;
 
             if (hit.moveDirection.y < -0.3f)
             {
-                float maxAngularSpeed = 3f;
-                float maxLinearSpeed = 5f;
-
                 hitRb.AddForceAtPosition(Vector3.down * playerWeight, hit.point, ForceMode.Force);
 
-                if (hitRb.linearVelocity.magnitude > maxLinearSpeed)
-                    hitRb.linearVelocity = hitRb.linearVelocity.normalized * maxLinearSpeed;
+                if (hitRb.linearVelocity.magnitude > 5f)
+                    hitRb.linearVelocity = hitRb.linearVelocity.normalized * 5f;
 
-                if (hitRb.angularVelocity.magnitude > maxAngularSpeed)
-                    hitRb.angularVelocity = hitRb.angularVelocity.normalized * maxAngularSpeed;
+                if (hitRb.angularVelocity.magnitude > 3f)
+                    hitRb.angularVelocity = hitRb.angularVelocity.normalized * 3f;
             }
             else
             {
@@ -153,7 +131,77 @@ namespace SSB
             }
         }
 
-        #region Core Systems
+        #endregion
+
+        #region Simulation
+
+        public void Simulate(float deltaTime)
+        {
+            _currentInput = _pendingInput;
+
+            _pendingInput.JumpPressed = false;
+            _pendingInput.InteractPressed = false;
+            _pendingInput.PassItemPressed = false;
+            _pendingInput.HintPressed = false;
+            _pendingInput.TeleportPressed = false;
+
+            isGrounded = CheckGrounded();
+
+            if (isGrounded && isJumping)
+                isJumping = false;
+
+            UpdateSafePosition(deltaTime);
+            UpdateGravity(deltaTime);
+
+            if (IsPossessed)
+            {
+                CalculateMovement(deltaTime);
+                HandleRotation(deltaTime);
+                ProcessActions();
+            }
+            else
+            {
+                _pendingInput.Movement = Vector2.zero;
+                moveAmount = 0f;
+                flatMoveDirection = Vector3.zero;
+                currentMovementVelocity = Vector3.MoveTowards(
+                    currentMovementVelocity, Vector3.zero, deceleration * deltaTime);
+            }
+
+            ApplyFinalMovement(deltaTime);
+            UpdateHazardPanel(deltaTime);
+        }
+
+        private void ProcessActions()
+        {
+            if (_currentInput.JumpPressed && isGrounded && !isJumping)
+            {
+                isJumping = true;
+                verticalVelocity = jumpForce;
+                if (animator != null) animator.SetTrigger(AnimJump);
+            }
+
+            if (_currentInput.InteractPressed)
+                itemHandler?.TryInteract();
+
+            if (_currentInput.PassItemPressed)
+                itemHandler?.TryPassItem();
+
+            if (_currentInput.HintPressed)
+                GameContext.Instance.LevelGoal.ShowHint();
+
+            if (_currentInput.TeleportPressed && teleportPosition != null)
+            {
+                characterController.enabled = false;
+                transform.SetPositionAndRotation(teleportPosition.position, transform.rotation);
+                characterController.enabled = true;
+                verticalVelocity = 0f;
+            }
+        }
+
+        #endregion
+
+        #region Movement & Physics
 
         private bool CheckGrounded()
         {
@@ -169,13 +217,67 @@ namespace SSB
             return hitCount > 0;
         }
 
-        private void UpdateSafePosition()
+        private void UpdateGravity(float deltaTime)
+        {
+            if (isGrounded && verticalVelocity < 0f)
+                verticalVelocity = groundedDownForce;
+            else
+            {
+                verticalVelocity += gravity * deltaTime;
+                verticalVelocity = Mathf.Max(verticalVelocity, maxFallSpeed);
+            }
+        }
+
+        private void CalculateMovement(float deltaTime)
+        {
+            moveAmount = _currentInput.Movement.magnitude;
+
+            float targetSpeed = 0f;
+            if (moveAmount > 0.01f)
+                targetSpeed = moveAmount > 0.5f ? runSpeed : walkSpeed;
+
+            Vector3 moveDirection = cameraReference.forward * _currentInput.Movement.y
+                                  + cameraReference.right * _currentInput.Movement.x;
+            moveDirection.y = 0f;
+
+            if (moveDirection.sqrMagnitude > 0.001f)
+                moveDirection.Normalize();
+
+            flatMoveDirection = moveDirection;
+            targetMovementVelocity = moveDirection * targetSpeed;
+
+            float accelRate = (targetMovementVelocity.sqrMagnitude > 0.01f) ? acceleration : deceleration;
+            currentMovementVelocity = Vector3.MoveTowards(
+                currentMovementVelocity, targetMovementVelocity, accelRate * deltaTime);
+
+            currentSpeed = currentMovementVelocity.magnitude;
+        }
+
+        private void HandleRotation(float deltaTime)
+        {
+            if (flatMoveDirection.sqrMagnitude < 0.01f) return;
+
+            Quaternion targetRotation = Quaternion.LookRotation(flatMoveDirection);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * deltaTime);
+        }
+
+        private void ApplyFinalMovement(float deltaTime)
+        {
+            Vector3 finalVelocity = currentMovementVelocity + Vector3.up * verticalVelocity;
+            characterController.Move(finalVelocity * deltaTime);
+        }
+
+        #endregion
+
+        #region Hazard & Respawn
+
+        private void UpdateSafePosition(float deltaTime)
         {
             bool isOnSafeGround = CheckGrounded() && !CheckIfStandingOnItem();
 
             if (isOnSafeGround && !isJumping)
             {
-                safeGroundedTimer += Time.deltaTime;
+                safeGroundedTimer += deltaTime;
                 if (safeGroundedTimer >= requiredSafeTime)
                 {
                     lastSafePosition = transform.position;
@@ -190,10 +292,11 @@ namespace SSB
 
         private void RespawnAtSafePosition()
         {
-            StartCoroutine(ShowTouchedHazardPanel(hazardPanelShowTime));
+            _hazardPanelTimer.Start(hazardPanelShowTime);
+            if (_botManager != null) _botManager.ShowHazardTouchedPanel(true);
 
             characterController.enabled = false;
-            transform.position = lastSafePosition + (Vector3.up * respawnHeightOffset);
+            transform.position = lastSafePosition + Vector3.up * respawnHeightOffset;
             characterController.enabled = true;
 
             verticalVelocity = 0f;
@@ -201,77 +304,20 @@ namespace SSB
             safeGroundedTimer = 0f;
         }
 
-        private IEnumerator ShowTouchedHazardPanel(float showTime)
+        private void UpdateHazardPanel(float deltaTime)
         {
-            _botManager.ShowHazardTouchedPanel(true);
-            yield return new WaitForSeconds(showTime);
-            _botManager.ShowHazardTouchedPanel(false);
+            _hazardPanelTimer.Tick(deltaTime);
+            if (_hazardPanelTimer.JustFinished && _botManager != null)
+                _botManager.ShowHazardTouchedPanel(false);
         }
 
-        private void UpdateGravity()
-        {
-            if (isGrounded && verticalVelocity < 0f)
-                verticalVelocity = groundedDownForce;
-            else
-            {
-                verticalVelocity += gravity * Time.deltaTime;
-                verticalVelocity = Mathf.Max(verticalVelocity, maxFallSpeed);
-            }
-        }
+        #endregion
 
-        private void UpdateJump()
-        {
-            if (isGrounded && !isJumping)
-            {
-                isJumping = true;
-                verticalVelocity = jumpForce;
-                if (animator != null)
-                    animator.SetTrigger(AnimJump);
-            }
-        }
-
-        private void CalculateMovement()
-        {
-            moveAmount = movementInput.magnitude;
-
-            float targetSpeed = 0f;
-            if (moveAmount > 0.01f)
-                targetSpeed = moveAmount > 0.5f ? runSpeed : walkSpeed;
-
-            Vector3 moveDirection = cameraReference.forward * movementInput.y + cameraReference.right * movementInput.x;
-            moveDirection.y = 0f;
-
-            if (moveDirection != Vector3.zero)
-                moveDirection.Normalize();
-
-            flatMoveDirection = moveDirection;
-
-            targetMovementVelocity = moveDirection * targetSpeed;
-
-            float accelRate = (targetMovementVelocity.sqrMagnitude > 0.01f) ? acceleration : deceleration;
-            currentMovementVelocity = Vector3.MoveTowards(currentMovementVelocity, targetMovementVelocity, accelRate * Time.deltaTime);
-
-            currentSpeed = currentMovementVelocity.magnitude;
-        }
-
-        private void HandleRotation()
-        {
-            if (flatMoveDirection.sqrMagnitude < 0.01f) return;
-
-            Quaternion targetRotation = Quaternion.LookRotation(flatMoveDirection);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
-        }
-
-        private void ApplyFinalMovement()
-        {
-            Vector3 finalVelocity = currentMovementVelocity + Vector3.up * verticalVelocity;
-            characterController.Move(finalVelocity * Time.deltaTime);
-        }
+        #region Animation
 
         private void UpdateAnimator()
         {
             if (animator == null) return;
-
             animator.SetFloat(AnimMoveY, moveAmount, 0.1f, Time.deltaTime);
             animator.SetBool(AnimIsGrounded, isGrounded);
         }
@@ -283,56 +329,57 @@ namespace SSB
         public void OnMoveInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-            movementInput = context.ReadValue<Vector2>();
+            _pendingInput.Movement = context.ReadValue<Vector2>();
         }
 
         public void OnJumpInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-            if (context.started)
-            {
-                UpdateJump();
-            }
+            if (context.performed)
+                _pendingInput.JumpPressed = true;
         }
 
         public void OnInteractInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
             if (context.performed)
-                itemHandler?.TryInteract();
+                _pendingInput.InteractPressed = true;
+        }
+
+        public void OnItemPassInput(InputAction.CallbackContext context)
+        {
+            if (!IsPossessed) return;
+            if (context.performed)
+                _pendingInput.PassItemPressed = true;
+        }
+
+        public void OnHintInput(InputAction.CallbackContext context)
+        {
+            if (!IsPossessed) return;
+            if (context.performed)
+                _pendingInput.HintPressed = true;
         }
 
         public void OnTeleportInput(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
-            if (context.performed && teleportPosition != null)
-            {
-                characterController.enabled = false;
-                transform.SetPositionAndRotation(teleportPosition.position, transform.rotation);
-                characterController.enabled = true;
-                verticalVelocity = 0f;
-            }
+            if (context.performed)
+                _pendingInput.TeleportPressed = true;
         }
 
         #endregion
 
-        #region Set Functions
+        #region Public API
 
         public void SetBotManager(BotManager botManager) => _botManager = botManager;
-
         public void SetChestNumber(int number) => chestNumberText.text = number.ToString();
-
-        #endregion
-
-        #region Get Methods
-
         public BotManager GetBotManager() => _botManager;
 
         #endregion
 
         #region Gizmos
 
-        void OnDrawGizmosSelected()
+        private void OnDrawGizmosSelected()
         {
             if (groundCheck == null) return;
             Gizmos.color = isGrounded ? Color.green : Color.red;

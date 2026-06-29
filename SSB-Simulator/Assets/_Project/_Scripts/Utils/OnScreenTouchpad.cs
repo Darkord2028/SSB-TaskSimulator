@@ -7,6 +7,7 @@ public class OnScreenTouchpad : OnScreenControl, IPointerDownHandler, IPointerUp
 {
     [InputControl(layout = "Vector2")]
     [SerializeField] private string m_ControlPath = "<Gamepad>/rightStick";
+
     private Vector2 m_CurrentDelta;
 
     protected override string controlPathInternal
@@ -23,7 +24,7 @@ public class OnScreenTouchpad : OnScreenControl, IPointerDownHandler, IPointerUp
 
     public void OnDrag(PointerEventData eventData)
     {
-        m_CurrentDelta = eventData.delta;
+        m_CurrentDelta = new Vector2(eventData.delta.x / Screen.width, eventData.delta.y / Screen.height);
     }
 
     public void OnPointerUp(PointerEventData eventData)
@@ -34,7 +35,6 @@ public class OnScreenTouchpad : OnScreenControl, IPointerDownHandler, IPointerUp
 
     private void Update()
     {
-        // Send the delta every frame and reset it to prevent infinite camera drift
         SendValueToControl(m_CurrentDelta);
         m_CurrentDelta = Vector2.zero;
     }
