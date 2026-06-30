@@ -8,9 +8,14 @@ namespace SSB
 
         [SerializeField] private BotManager botManager;
         [SerializeField] private LevelGoal levelGoal;
+        [SerializeField] private HintSystem hintSystem;
+        [SerializeField] private SceneLoader sceneLoader;
+        [SerializeField] private Camera bootCamera;
 
         public BotManager BotManager => botManager;
         public LevelGoal LevelGoal => levelGoal;
+        public HintSystem HintSystem => hintSystem;
+        public SceneLoader SceneLoader => sceneLoader;
 
         private void Awake()
         {
@@ -20,6 +25,33 @@ namespace SSB
                 return;
             }
             Instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+
+        private void Start()
+        {
+            if (sceneLoader != null)
+                sceneLoader.OnLoadStarted += ClearLevel;
+
+            sceneLoader.LoadMenu();
+        }
+
+        public void RegisterLevel(BotManager bm, LevelGoal lg, HintSystem hs)
+        {
+            botManager = bm;
+            levelGoal = lg;
+            hintSystem = hs;
+
+            
+            if (bootCamera != null)
+                bootCamera.gameObject.SetActive(false);
+        }
+
+        public void ClearLevel()
+        {
+            botManager = null;
+            levelGoal = null;
+            hintSystem = null;
         }
 
         private void OnDestroy()

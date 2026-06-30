@@ -8,13 +8,12 @@ namespace SSB
     public class LevelGoal : MonoBehaviour
     {
         [Header("Win Conditions")]
+        [SerializeField] private int botsRequired;
         [SerializeField] private int totalTime = 900;
         [SerializeField] private List<ItemPlacePoint> requiredItemDropPoints;
 
-        [Header("Hint")]
-        [SerializeField] private List<ItemPlacePoint> allPlacedItems;
-        [SerializeField] private float hintShowTime = 2.0f;
-        [SerializeField] private int hintTimePenalty = 300;
+        [Header("References")]
+        [SerializeField] private List<ItemPlacePoint> allItemDropPoints;
 
         [Header("Events")]
         public UnityEvent OnLevelComplete;
@@ -22,15 +21,10 @@ namespace SSB
 
         public float CurrentTime => _currentTime;
 
-        private int botsRequired;
         private HashSet<BotController> _botsInZone = new HashSet<BotController>();
         private bool _isLevelComplete;
         private bool _isLevelLost;
-        private bool _isHintTaken;
-
         private float _currentTime;
-
-        private CountdownTimer _hintTimer;
 
         [Header("Debug")]
         [SerializeField] private int BotsFinished;
@@ -40,7 +34,6 @@ namespace SSB
         private void Start()
         {
             _currentTime = totalTime;
-            botsRequired = GameContext.Instance.BotManager.BotCount;
 
             foreach (var point in requiredItemDropPoints)
             {
@@ -51,26 +44,15 @@ namespace SSB
 
         private void Update()
         {
-            _hintTimer.Tick(Time.deltaTime);
-            if (_hintTimer.JustFinished)
-            {
-                foreach (ItemPlacePoint item in allPlacedItems)
-                {
-                    item.SetHintHighlight(false);
-                    item.enabled = true;
-                }
-            }
+            if (_isLevelComplete || _isLevelLost) return;
 
-            if (!_isLevelComplete || !_isLevelLost)
+            if (_currentTime > 0)
             {
-                if (_currentTime > 0)
+                _currentTime -= Time.deltaTime;
+                if (_currentTime <= 0)
                 {
-                    _currentTime -= Time.deltaTime;
-                    if (_currentTime <= 0)
-                    {
-                        _currentTime = 0;
-                        TriggerLevelLost();
-                    }
+                    _currentTime = 0;
+                    TriggerLevelLost();
                 }
             }
         }
@@ -90,7 +72,7 @@ namespace SSB
             if (bot != null)
             {
                 _botsInZone.Add(bot);
-                BotsFinished = _botsInZone.Count();
+                BotsFinished = _botsInZone.Count;
                 CheckWinCondition();
             }
         }
@@ -99,9 +81,10 @@ namespace SSB
         {
             BotController bot = other.GetComponent<BotController>();
             if (bot != null)
+            {
                 _botsInZone.Remove(bot);
-                BotsFinished = _botsInZone.Count();
-
+                BotsFinished = _botsInZone.Count;
+            }
         }
 
         #endregion
@@ -142,24 +125,28 @@ namespace SSB
             return string.Format("{0:00}:{1:00}", minutes, seconds);
         }
 
-        public void ShowHint()
+        public void DeductTime(float seconds)
         {
-            if (_isLevelComplete || _isLevelLost) return;
-
-            foreach (ItemPlacePoint item in allPlacedItems)
+            _currentTime -= seconds;
+            if (_currentTime <= 0)
             {
-                if (item == null || item.IsEndGoal || !item.IsCorrectPlacement) continue;
-                item.SetHintHighlight(true);
-                item.enabled = false;
+                _currentTime = 0;
+                TriggerLevelLost();
+            }
+        }
+
+        public List<ItemPlacePoint> GetUnsolvedPoints()
+        {
+            List<ItemPlacePoint> points = new List<ItemPlacePoint>();
+            foreach (ItemPlacePoint itemPoint in allItemDropPoints)
+            {
+                if (itemPoint.IsCorrectPlacement && !itemPoint.IsOccupied)
+                {
+                    points.Add(itemPoint);
+                }
             }
 
-            _hintTimer.Start(hintShowTime);
-
-            if (!_isHintTaken)
-            {
-                _isHintTaken = true;
-                _currentTime -= hintTimePenalty;
-            }
+            return points;
         }
 
         #endregion

@@ -28,6 +28,7 @@ public class BotManager : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private LevelGoal _levelGoal;
+    [SerializeField] private HintSystem hintSystem;
 
     public int CurrentBotIndex => _currentBotIndex;
     public int BotCount => botCount;
@@ -42,6 +43,7 @@ public class BotManager : MonoBehaviour
 
     private void Start()
     {
+        GameContext.Instance.RegisterLevel(this, _levelGoal, hintSystem);
         SpawnBots();
     }
 

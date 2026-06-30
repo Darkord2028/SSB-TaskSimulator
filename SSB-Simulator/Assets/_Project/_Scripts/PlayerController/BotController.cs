@@ -69,6 +69,7 @@ namespace SSB
         private CharacterController characterController;
         private Animator animator;
         private PlayerItemHandler itemHandler;
+        private GameContext gameContext;
 
         private Collider[] groundHitColliders = new Collider[4];
         private Collider[] itemHitColliders = new Collider[4];
@@ -80,6 +81,7 @@ namespace SSB
             characterController = GetComponent<CharacterController>();
             animator = GetComponent<Animator>();
             itemHandler = GetComponent<PlayerItemHandler>();
+            gameContext = GameContext.Instance;
 
             if (cameraReference == null)
             {
@@ -188,7 +190,9 @@ namespace SSB
                 itemHandler?.TryPassItem();
 
             if (_currentInput.HintPressed)
-                GameContext.Instance.LevelGoal.ShowHint();
+            {
+                gameContext.HintSystem.UseHint();
+            }
 
             if (_currentInput.TeleportPressed && teleportPosition != null)
             {
@@ -358,6 +362,7 @@ namespace SSB
             if (!IsPossessed) return;
             if (context.performed)
                 _pendingInput.HintPressed = true;
+
         }
 
         public void OnTeleportInput(InputAction.CallbackContext context)
