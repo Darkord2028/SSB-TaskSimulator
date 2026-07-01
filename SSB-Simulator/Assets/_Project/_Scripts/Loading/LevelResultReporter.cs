@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 namespace SSB
@@ -6,6 +7,9 @@ namespace SSB
     {
         [SerializeField] private int world;
         [SerializeField] private int level;
+
+        [Header("UI")]
+        [SerializeField] private TextMeshProUGUI levelShowText;
 
         private LevelGoal _levelGoal;
         private HintSystem _hintSystem;
@@ -17,6 +21,11 @@ namespace SSB
             _levelGoal = GameContext.Instance.LevelGoal;
             _hintSystem = GameContext.Instance.HintSystem;
             _startTime = Time.time;
+
+            if (levelShowText != null)
+            {
+                SetLevelText(levelShowText);
+            }
 
             if (_levelGoal != null)
             {
@@ -63,6 +72,30 @@ namespace SSB
             };
 
             bridge.SendLevelResult(result);
+        }
+
+        private void SetLevelText(TextMeshProUGUI TMPro)
+        {
+            string worldName;
+            switch (world)
+            {
+                case 1:
+                    worldName = "PGT";
+                    break;
+                case 2:
+                    worldName = "HGT";
+                    break;
+                case 3:
+                    worldName = "CT";
+                    break;
+                case 4:
+                    worldName = "FGT";
+                    break;
+                default:
+                    worldName = $"World {world}";
+                    break;
+            }
+            TMPro.text = $"{worldName} - Level {level}";
         }
     }
 }
