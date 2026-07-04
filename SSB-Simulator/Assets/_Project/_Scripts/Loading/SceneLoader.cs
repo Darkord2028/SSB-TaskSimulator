@@ -43,6 +43,11 @@ namespace SSB
             StartCoroutine(LoadSequence(menuSceneName));
         }
 
+        public void LoadScene(string sceneName)
+        {
+            StartCoroutine(LoadSequence(sceneName));
+        }
+
         public void LoadLevel(LevelAddress address)
         {
             if (!address.IsValid)

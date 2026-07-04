@@ -13,7 +13,8 @@ namespace SSB
 
         private LevelGoal _levelGoal;
         private CountdownTimer _hintTimer;
-        private ItemPlacePoint _activeHintPoint;
+
+        private List<ItemPlacePoint> _activeHintPoints = new List<ItemPlacePoint>();
 
         private void Update()
         {
@@ -36,8 +37,14 @@ namespace SSB
             HintsUsed++;
             ClearHint();
 
-            _activeHintPoint = unsolved[0];
-            _activeHintPoint.SetHintHighlight(true);
+            foreach (ItemPlacePoint point in unsolved)
+            {
+                if (point != null)
+                {
+                    point.SetHintHighlight(true);
+                    _activeHintPoints.Add(point);
+                }
+            }
 
             _levelGoal.DeductTime(timePenaltySeconds);
             _hintTimer.Start(hintDuration);
@@ -45,11 +52,15 @@ namespace SSB
 
         private void ClearHint()
         {
-            if (_activeHintPoint != null)
+            foreach (ItemPlacePoint point in _activeHintPoints)
             {
-                _activeHintPoint.SetHintHighlight(false);
-                _activeHintPoint = null;
+                if (point != null)
+                {
+                    point.SetHintHighlight(false);
+                }
             }
+
+            _activeHintPoints.Clear();
         }
     }
 }

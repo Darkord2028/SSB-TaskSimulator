@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SSB
 {
@@ -10,6 +11,8 @@ namespace SSB
 
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI levelShowText;
+        [SerializeField] private Button nextLevelButton;
+        [SerializeField] private Button restartLevelButton;
 
         private LevelGoal _levelGoal;
         private HintSystem _hintSystem;
@@ -31,6 +34,15 @@ namespace SSB
             {
                 _levelGoal.OnLevelComplete.AddListener(OnComplete);
                 _levelGoal.OnLevelLost.AddListener(OnLost);
+            }
+
+            if (nextLevelButton != null)
+            {
+                nextLevelButton.onClick.AddListener(LoadNextLevel);
+            }
+            if (restartLevelButton != null)
+            {
+                restartLevelButton.onClick.AddListener(RestartLevel);
             }
         }
 
@@ -96,6 +108,17 @@ namespace SSB
                     break;
             }
             TMPro.text = $"{worldName} - Level {level}";
+        }
+
+        private void LoadNextLevel()
+        {
+            int nextLevel = level + 1;
+            GameContext.Instance.SceneLoader.LoadLevel(world, nextLevel);
+        }
+
+        private void RestartLevel()
+        {
+            GameContext.Instance.SceneLoader.LoadLevel(world, level);
         }
     }
 }

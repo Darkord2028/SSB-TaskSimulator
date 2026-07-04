@@ -15,6 +15,8 @@ public class BotManager : MonoBehaviour
     [Header("UI Config")]
     [SerializeField] private Transform buttonContainer;
     [SerializeField] private GameObject buttonPrefab;
+    [SerializeField] private Button passItemButton;
+    [SerializeField] private TextMeshProUGUI pickUpItemButtonText;
     [SerializeField] private TextMeshProUGUI infoPanelText;
     [SerializeField] private TextMeshProUGUI timerText;
 
@@ -85,6 +87,7 @@ public class BotManager : MonoBehaviour
             _spawnedBots.Add(i, botController);
             botController.SetBotManager(this);
             botController.SetChestNumber(i + 1);
+            botController.transform.SetParent(transform);
 
             CreateBotButton(i);
         }
@@ -137,6 +140,15 @@ public class BotManager : MonoBehaviour
     }
 
     public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;
+
+    public void SetPickupItemText(string text)
+    {
+        pickUpItemButtonText.text = text;
+    }
+    public void TogglePassItemButton(bool enable)
+    {
+        passItemButton.gameObject.SetActive(enable);
+    }
 
     #endregion
 

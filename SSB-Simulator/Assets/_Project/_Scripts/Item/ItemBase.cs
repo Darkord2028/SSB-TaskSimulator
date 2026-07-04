@@ -133,7 +133,7 @@ public class ItemBase : MonoBehaviour, IPickable
         foreach (var col in _colliders)
             col.enabled = true;
 
-        if (_rb != null) _rb.isKinematic = false;
+        if (_rb != null) _rb.isKinematic = true;
     }
 
     public virtual void OnPlaced(Vector3 position, Quaternion rotation)

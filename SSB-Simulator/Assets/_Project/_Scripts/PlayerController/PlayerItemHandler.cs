@@ -16,6 +16,8 @@ public class PlayerItemHandler : MonoBehaviour
     [SerializeField] private LayerMask playerMask;
     [SerializeField] private Transform itemCheckPosition;
     [SerializeField] private float passRange = 2f;
+    [SerializeField] private int passRayCount = 4;
+    [SerializeField] private float passArcAngle = 60f;
 
     [Header("References")]
     [SerializeField] private Transform holdPoint;
@@ -29,6 +31,9 @@ public class PlayerItemHandler : MonoBehaviour
 
     public event Action<ItemBase> OnItemPickedUp;
     public event Action<ItemBase> OnItemPlaced;
+
+    public event Action<BotController> OnPassTargetFound;
+    public event Action<BotController> OnPassTargetLost;
 
     private BotController _botController;
     private ItemBase _currentTargetItem;
@@ -49,10 +54,6 @@ public class PlayerItemHandler : MonoBehaviour
     private void Awake()
     {
         _hitColliders = new Collider[maxHitsToDetect];
-    }
-
-    private void Start()
-    {
         _botController = GetComponent<BotController>();
     }
 
@@ -67,7 +68,13 @@ public class PlayerItemHandler : MonoBehaviour
         if (!HasItem)
         {
             UpdatePickupTarget();
-            _currentTargetPlayer = null;
+
+            if (_currentTargetPlayer?.PassOutline != null)
+            {
+                _currentTargetPlayer.PassOutline.enabled = false;
+                OnPassTargetLost?.Invoke(_currentTargetPlayer);
+                _currentTargetPlayer = null;
+            }
 
             if (_currentTargetPlacePoint != null)
             {
@@ -190,24 +197,47 @@ public class PlayerItemHandler : MonoBehaviour
     {
         BotController bestPlayer = null;
 
-        Vector3 rayOrigin = itemCheckPosition != null
-            ? itemCheckPosition.position
-            : transform.position + Vector3.up * 0.5f;
-        Vector3 rayForward = itemCheckPosition != null
-            ? itemCheckPosition.forward
-            : transform.forward;
+        Vector3 rayOrigin = itemCheckPosition != null ? itemCheckPosition.position : transform.position + Vector3.up * 0.5f;
+        Vector3 rayForward = itemCheckPosition != null ? itemCheckPosition.forward : transform.forward;
 
-        int hitCount = Physics.RaycastNonAlloc(rayOrigin, rayForward, _passHits, passRange, playerMask);
+        float angleStep = passArcAngle / (passRayCount - 1);
+        float startAngle = -passArcAngle * 0.5f;
 
-        for (int i = 0; i < hitCount; i++)
+        for (int i = 0; i < passRayCount; i++)
         {
-            BotController bot = _passHits[i].collider.GetComponent<BotController>();
-            if (bot == null || bot == _botController) continue;
-            bestPlayer = bot;
-            break;
+            float angle = startAngle + angleStep * i;
+            Vector3 rayDir = Quaternion.Euler(0f, angle, 0f) * rayForward;
+
+            int hitCount = Physics.RaycastNonAlloc(rayOrigin, rayDir, _passHits, passRange, playerMask);
+
+            for (int j = 0; j < hitCount; j++)
+            {
+                BotController bot = _passHits[j].collider.GetComponent<BotController>();
+                if (bot == null || bot == _botController) continue;
+
+                bestPlayer = bot;
+                break;
+            }
+
+            if (bestPlayer != null) break;
         }
 
-        _currentTargetPlayer = bestPlayer;
+        if (bestPlayer != _currentTargetPlayer)
+        {
+            if (_currentTargetPlayer?.PassOutline != null)
+            {
+                _currentTargetPlayer.PassOutline.enabled = false;
+                OnPassTargetLost?.Invoke(_currentTargetPlayer);
+            }
+
+            _currentTargetPlayer = bestPlayer;
+
+            if (_currentTargetPlayer?.PassOutline != null)
+            {
+                _currentTargetPlayer.PassOutline.enabled = true;
+                OnPassTargetFound?.Invoke(_currentTargetPlayer);
+            }
+        }
     }
 
     #endregion
@@ -279,7 +309,7 @@ public class PlayerItemHandler : MonoBehaviour
     {
         if (_currentTargetPlayer == null) return false;
 
-        PlayerItemHandler targetHandler = _currentTargetPlayer.GetComponent<PlayerItemHandler>();
+        PlayerItemHandler targetHandler = _currentTargetPlayer.ItemHandler;
         if (targetHandler == null || targetHandler.HasItem) return false;
 
         ItemBase itemToPass = HeldItem;
@@ -287,6 +317,10 @@ public class PlayerItemHandler : MonoBehaviour
 
         itemToPass.OnPickedUp(targetHandler.holdPoint);
         targetHandler.ReceiveItem(itemToPass);
+
+        if (_currentTargetPlayer.PassOutline != null)
+            _currentTargetPlayer.PassOutline.enabled = false;
+        OnPassTargetLost?.Invoke(_currentTargetPlayer);
 
         _currentTargetPlayer = null;
         return true;
@@ -347,8 +381,19 @@ public class PlayerItemHandler : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        if (itemCheckPosition != null)
-            Gizmos.DrawRay(itemCheckPosition.position, itemCheckPosition.forward * passRange);
+        if (itemCheckPosition == null) return;
+
+        float angleStep = passArcAngle / (passRayCount - 1);
+        float startAngle = -passArcAngle * 0.5f;
+
+        Gizmos.color = _currentTargetPlayer != null ? Color.green : Color.yellow;
+
+        for (int i = 0; i < passRayCount; i++)
+        {
+            float angle = startAngle + angleStep * i;
+            Vector3 rayDir = Quaternion.Euler(0f, angle, 0f) * itemCheckPosition.forward;
+            Gizmos.DrawRay(itemCheckPosition.position, rayDir * passRange);
+        }
     }
 
     #endregion

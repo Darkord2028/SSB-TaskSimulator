@@ -25,6 +25,10 @@ namespace SSB
         [SerializeField] private LayerMask itemMask;
         [SerializeField] private Transform groundCheck;
 
+        [Header("Animation")]
+        [SerializeField] private int carryLayerIndex = 1;
+        [SerializeField] private float carryLayerBlendSpeed = 5f;
+
         [Header("Hazard & Respawn")]
         [SerializeField] private LayerMask hazardMask;
         [SerializeField] private float hazardPanelShowTime = 1.0f;
@@ -37,6 +41,7 @@ namespace SSB
 
         [Header("References")]
         [SerializeField] private Transform cameraReference;
+        [SerializeField] private Outline passOutline;
         [SerializeField] private Transform teleportPosition;
 
         [Header("UI")]
@@ -47,6 +52,8 @@ namespace SSB
         [SerializeField] private float currentSpeed;
 
         public bool IsPossessed;
+        public PlayerItemHandler ItemHandler => itemHandler;
+        public Outline PassOutline => passOutline;
 
         private static readonly int AnimMoveY = Animator.StringToHash("moveY");
         private static readonly int AnimIsGrounded = Animator.StringToHash("isGrounded");
@@ -76,11 +83,32 @@ namespace SSB
 
         #region Unity Callbacks
 
-        private void Start()
+        private void Awake()
         {
+            itemHandler = GetComponent<PlayerItemHandler>();
             characterController = GetComponent<CharacterController>();
             animator = GetComponent<Animator>();
-            itemHandler = GetComponent<PlayerItemHandler>();
+
+            if (passOutline == null) passOutline = GetComponent<Outline>();
+
+            itemHandler.OnItemPickedUp += HandleItemPickedUp;
+            itemHandler.OnItemPlaced += HandleItemPlaced;
+
+            itemHandler.OnPassTargetFound += HandlePassTargetFound;
+            itemHandler.OnPassTargetLost += HandlePassTargetLost;
+        }
+
+        private void OnDestroy()
+        {
+            itemHandler.OnItemPickedUp -= HandleItemPickedUp;
+            itemHandler.OnItemPlaced -= HandleItemPlaced;
+
+            itemHandler.OnPassTargetFound -= HandlePassTargetFound;
+            itemHandler.OnPassTargetLost -= HandlePassTargetLost;
+        }
+
+        private void Start()
+        {
             gameContext = GameContext.Instance;
 
             if (cameraReference == null)
@@ -234,6 +262,19 @@ namespace SSB
 
         private void CalculateMovement(float deltaTime)
         {
+            if (cameraReference == null)
+            {
+                if (Camera.main != null)
+                {
+                    cameraReference = Camera.main.transform;
+                }
+                else
+                {
+                    currentMovementVelocity = Vector3.zero;
+                    return;
+                }
+            }
+
             moveAmount = _currentInput.Movement.magnitude;
 
             float targetSpeed = 0f;
@@ -317,6 +358,30 @@ namespace SSB
 
         #endregion
 
+        #region Handle Events
+
+        private void HandleItemPickedUp(ItemBase item)
+        {
+            _botManager?.SetPickupItemText("Drop");
+        }
+
+        private void HandleItemPlaced(ItemBase item)
+        {
+            _botManager?.SetPickupItemText("Pick Up");
+        }
+
+        private void HandlePassTargetFound(BotController target)
+        {
+            _botManager?.TogglePassItemButton(true);
+        }
+
+        private void HandlePassTargetLost(BotController target)
+        {
+            _botManager?.TogglePassItemButton(false);
+        }
+
+        #endregion
+
         #region Animation
 
         private void UpdateAnimator()
@@ -324,6 +389,11 @@ namespace SSB
             if (animator == null) return;
             animator.SetFloat(AnimMoveY, moveAmount, 0.1f, Time.deltaTime);
             animator.SetBool(AnimIsGrounded, isGrounded);
+
+            float targetWeight = (itemHandler != null && itemHandler.HasItem) ? 1f : 0f;
+            float currentWeight = animator.GetLayerWeight(carryLayerIndex);
+            float newWeight = Mathf.MoveTowards(currentWeight, targetWeight, carryLayerBlendSpeed * Time.deltaTime);
+            animator.SetLayerWeight(carryLayerIndex, newWeight);
         }
 
         #endregion
