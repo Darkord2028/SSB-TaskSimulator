@@ -3763,7 +3763,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d420629891e57574a9600386868ea32f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OnScreenTouchpad
-  m_ControlPath: <Gamepad>/rightStick
+  m_ControlPath: <Mouse>/delta
 --- !u!1 &8791815395454873345
 GameObject:
   m_ObjectHideFlags: 0

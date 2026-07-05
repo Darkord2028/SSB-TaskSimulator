@@ -8,8 +8,6 @@ public class OnScreenTouchpad : OnScreenControl, IPointerDownHandler, IPointerUp
     [InputControl(layout = "Vector2")]
     [SerializeField] private string m_ControlPath = "<Gamepad>/rightStick";
 
-    private Vector2 m_CurrentDelta;
-
     protected override string controlPathInternal
     {
         get => m_ControlPath;
@@ -18,24 +16,20 @@ public class OnScreenTouchpad : OnScreenControl, IPointerDownHandler, IPointerUp
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        m_CurrentDelta = Vector2.zero;
-        SendValueToControl(m_CurrentDelta);
+        SendValueToControl(Vector2.zero);
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        m_CurrentDelta = new Vector2(eventData.delta.x / Screen.width, eventData.delta.y / Screen.height);
+        Vector2 delta = new Vector2(
+            eventData.delta.x / Screen.width,
+            eventData.delta.y / Screen.height);
+
+        SendValueToControl(delta);
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        m_CurrentDelta = Vector2.zero;
-        SendValueToControl(m_CurrentDelta);
-    }
-
-    private void Update()
-    {
-        SendValueToControl(m_CurrentDelta);
-        m_CurrentDelta = Vector2.zero;
+        SendValueToControl(Vector2.zero);
     }
 }
