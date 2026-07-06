@@ -3,17 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
-public enum ItemType { None, Plank, Balli, Rope, Load }
+public enum ItemType { None, Plank, Balli, Rope, Load, SmallBalli }
 
 public class ItemBase : MonoBehaviour, IPickable
 {
     [Header("Item Config")]
-    [SerializeField] private string itemName;
     [SerializeField] private ItemType itemType;
 
     [Header("Rule Constraints")]
     [SerializeField] private int maxBotsAllowed = 1;
     [SerializeField] private float overloadPanelShowTime = 1f;
+
+    [Header("Drop")]
+    [SerializeField] private Transform dropAnchor;
 
     [Header("Detection Volume")]
     [SerializeField] private LayerMask botLayerMask;
@@ -23,7 +25,6 @@ public class ItemBase : MonoBehaviour, IPickable
     [Header("Events")]
     [SerializeField] private UnityEvent OnOverload;
 
-    public virtual string ItemName => itemName;
     public virtual ItemType Type => itemType;
     public bool IsHeld { get; private set; }
     public ItemPlacePoint AssignedPoint { get; private set; }
@@ -159,6 +160,14 @@ public class ItemBase : MonoBehaviour, IPickable
             col.enabled = true;
 
         if (_rb != null) _rb.isKinematic = true;
+    }
+
+    public float GetHeightOffset()
+    {
+        if (dropAnchor != null)
+            return transform.position.y - dropAnchor.position.y;
+
+        return 0f;
     }
 
     #endregion

@@ -12,9 +12,16 @@ public class PlayerItemHandler : MonoBehaviour
     [SerializeField] private LayerMask placePointMask;
     [SerializeField] private int maxHitsToDetect = 10;
 
+    [Header("Drop Config")]
+    [SerializeField] private float dropForwardOffset = 1f;
+    [SerializeField] private float dropUpOffset = 1.5f;
+    [SerializeField] private float dropRayLength = 5f;
+    [SerializeField] private LayerMask blockMask;
+
     [Header("Item Passing")]
     [SerializeField] private LayerMask playerMask;
     [SerializeField] private Transform itemCheckPosition;
+    [SerializeField] private Transform chestPosition;
     [SerializeField] private float passRange = 2f;
     [SerializeField] private int passRayCount = 4;
     [SerializeField] private float passArcAngle = 60f;
@@ -267,6 +274,7 @@ public class PlayerItemHandler : MonoBehaviour
         HeldItem.transform.SetParent(null);
         ItemBase placedItem = HeldItem;
         ItemPlacePoint pointToAssign = _currentTargetPlacePoint;
+        Collider itemCollider = HeldItem.GetComponentInChildren<Collider>();
 
         if (_currentTargetPlacePoint != null)
         {
@@ -290,14 +298,31 @@ public class PlayerItemHandler : MonoBehaviour
         }
         else
         {
-            Vector3 spawnPos = transform.position;
-            if (Physics.Raycast(spawnPos + Vector3.up * 5f, Vector3.down, out RaycastHit hit, 10f, groundMask))
-                spawnPos.y = hit.point.y;
+            Vector3 rayOrigin = chestPosition.position
+                  + transform.forward * dropForwardOffset
+                  + Vector3.up * dropUpOffset;
 
-            placedItem.OnDropped(spawnPos, transform.forward, 0f);
-            HeldItem = null;
-            OnItemPlaced?.Invoke(placedItem);
-            return;
+            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit blockHit, dropRayLength, blockMask))
+            {
+                placedItem.transform.SetParent(holdPoint);
+                placedItem.transform.localPosition = Vector3.zero;
+                placedItem.transform.localRotation = Quaternion.identity;
+                return;
+            }
+
+            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, dropRayLength, groundMask))
+            {
+                Vector3 dropPos = hit.point + Vector3.up * placedItem.GetHeightOffset();
+                placedItem.OnDropped(dropPos, transform.forward, 0f);
+                HeldItem = null;
+                OnItemPlaced?.Invoke(placedItem);
+            }
+            else
+            {
+                placedItem.transform.SetParent(holdPoint);
+                placedItem.transform.localPosition = Vector3.zero;
+                placedItem.transform.localRotation = Quaternion.identity;
+            }
         }
 
         placedItem.OnPlaced(pointToAssign);
@@ -381,18 +406,69 @@ public class PlayerItemHandler : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        if (itemCheckPosition == null) return;
-
-        float angleStep = passArcAngle / (passRayCount - 1);
-        float startAngle = -passArcAngle * 0.5f;
-
-        Gizmos.color = _currentTargetPlayer != null ? Color.green : Color.yellow;
-
-        for (int i = 0; i < passRayCount; i++)
+        // Existing pass arc gizmo
+        if (itemCheckPosition != null)
         {
-            float angle = startAngle + angleStep * i;
-            Vector3 rayDir = Quaternion.Euler(0f, angle, 0f) * itemCheckPosition.forward;
-            Gizmos.DrawRay(itemCheckPosition.position, rayDir * passRange);
+            float angleStep = passArcAngle / (passRayCount - 1);
+            float startAngle = -passArcAngle * 0.5f;
+
+            Gizmos.color = _currentTargetPlayer != null ? Color.green : Color.yellow;
+
+            for (int i = 0; i < passRayCount; i++)
+            {
+                float angle = startAngle + angleStep * i;
+                Vector3 rayDir = Quaternion.Euler(0f, angle, 0f) * itemCheckPosition.forward;
+                Gizmos.DrawRay(itemCheckPosition.position, rayDir * passRange);
+            }
+        }
+
+        // Drop ray gizmo
+        if (chestPosition == null) return;
+
+        Vector3 rayOrigin = chestPosition.position
+                          + transform.forward * dropForwardOffset
+                          + Vector3.up * dropUpOffset;
+
+        // Draw origin sphere
+        Gizmos.color = Color.white;
+        Gizmos.DrawWireSphere(rayOrigin, 0.05f);
+
+        // Check block hit
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit blockHit, dropRayLength, blockMask))
+        {
+            // Red ray to block hit point
+            Gizmos.color = Color.red;
+            Gizmos.DrawRay(rayOrigin, Vector3.down * blockHit.distance);
+            Gizmos.DrawWireSphere(blockHit.point, 0.08f);
+
+            // Faded red for remainder
+            Gizmos.color = new Color(1f, 0f, 0f, 0.2f);
+            Gizmos.DrawRay(blockHit.point, Vector3.down * (dropRayLength - blockHit.distance));
+        }
+        else if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit groundHit, dropRayLength, groundMask))
+        {
+            // Green ray to ground hit
+            Gizmos.color = Color.green;
+            Gizmos.DrawRay(rayOrigin, Vector3.down * groundHit.distance);
+            Gizmos.DrawWireSphere(groundHit.point, 0.08f);
+
+            // Show where item will land
+            if (HeldItem != null)
+            {
+                Vector3 dropPos = groundHit.point + Vector3.up * HeldItem.GetHeightOffset();
+                Gizmos.color = Color.cyan;
+                Gizmos.DrawWireCube(dropPos, Vector3.one * 0.15f);
+            }
+
+            // Faded green for remainder
+            Gizmos.color = new Color(0f, 1f, 0f, 0.2f);
+            Gizmos.DrawRay(groundHit.point, Vector3.down * (dropRayLength - groundHit.distance));
+        }
+        else
+        {
+            // Yellow — no hit at all
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawRay(rayOrigin, Vector3.down * dropRayLength);
         }
     }
 

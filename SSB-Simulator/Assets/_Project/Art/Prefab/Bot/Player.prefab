@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &600522760129250770
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8192218992190522673}
+  m_Layer: 9
+  m_Name: ChestPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8192218992190522673
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600522760129250770}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.03548737, y: -0, z: -0, w: 0.99937016}
+  m_LocalPosition: {x: 0, y: 1.226562, z: 0.025694}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6814925056870923216}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2489142775511649959
 GameObject:
   m_ObjectHideFlags: 0
@@ -811,6 +842,9 @@ PrefabInstance:
       addedObject: {fileID: 2287860769174098292}
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
       insertIndex: -1
+      addedObject: {fileID: 8192218992190522673}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
+      insertIndex: -1
       addedObject: {fileID: 2673807856488338674}
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1841c298173cdad4db8df8602c8f1c8d, type: 3}
       insertIndex: -1
@@ -1049,16 +1083,17 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   maxHitsToDetect: 10
-  maxDropDistance: 2
-  dropObstacleRadius: 0.2
-  dropObstacleMask:
+  dropForwardOffset: 0.7
+  dropUpOffset: 1.5
+  dropRayLength: 5
+  blockMask:
     serializedVersion: 2
-    m_Bits: 65
-  autoPickupDelay: 0.3
+    m_Bits: 1024
   playerMask:
     serializedVersion: 2
     m_Bits: 512
   itemCheckPosition: {fileID: 8636656920837980215}
+  chestPosition: {fileID: 8192218992190522673}
   passRange: 1.3
   passRayCount: 4
   passArcAngle: 60
