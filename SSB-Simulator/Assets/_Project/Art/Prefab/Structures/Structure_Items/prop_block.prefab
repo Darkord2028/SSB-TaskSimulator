@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 1087818579422277625}
   - component: {fileID: 9094548338733733116}
   m_Layer: 0
-  m_Name: prop_brickblock_01
+  m_Name: prop_block
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

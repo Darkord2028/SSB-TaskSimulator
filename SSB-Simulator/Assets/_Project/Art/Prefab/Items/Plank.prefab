@@ -172,8 +172,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 4.168991, y: 0.78, z: -8.53929}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 3801398006343112951}
   - {fileID: 7963405900717679497}
@@ -198,7 +198,7 @@ MonoBehaviour:
   botLayerMask:
     serializedVersion: 2
     m_Bits: 512
-  detectionExtents: {x: 0.76, y: 0.14, z: 0.07}
+  detectionExtents: {x: 1.05, y: 0.14, z: 0.08}
   detectionOffset: {x: 0.03, y: 0, z: 0}
   OnOverload:
     m_PersistentCalls:
