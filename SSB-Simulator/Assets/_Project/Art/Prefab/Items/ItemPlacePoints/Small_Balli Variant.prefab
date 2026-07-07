@@ -99,6 +99,7 @@ MonoBehaviour:
   RequiredType: 5
   isCorrectPlacement: 0
   isEndGoal: 0
+  requiredFilledPoints: []
   _feedbackRenderer: {fileID: 1968581041790160474}
   _defaultMaterial: {fileID: 2100000, guid: 123bf87d5e915ff47946e8a5b92935f5, type: 2}
   _highlightMaterial: {fileID: 2100000, guid: 680eab67ff8d5d541a44adfdae38c6db, type: 2}
@@ -118,7 +119,7 @@ CapsuleCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2

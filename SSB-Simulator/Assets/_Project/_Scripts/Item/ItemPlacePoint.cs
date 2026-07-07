@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class ItemPlacePoint : MonoBehaviour
@@ -7,6 +8,9 @@ public class ItemPlacePoint : MonoBehaviour
     [SerializeField] private ItemType RequiredType;
     [SerializeField] private bool isCorrectPlacement = true;
     [SerializeField] private bool isEndGoal = false;
+
+    [Header("Prerequisites")]
+    [SerializeField] private List<ItemPlacePoint> requiredFilledPoints;
 
     [Header("Visual Feedback")]
     [SerializeField] private MeshRenderer _feedbackRenderer;
@@ -18,6 +22,17 @@ public class ItemPlacePoint : MonoBehaviour
     public ItemType ItemType => RequiredType;
     public bool IsCorrectPlacement => isCorrectPlacement;
     public bool IsEndGoal => isEndGoal;
+
+    public bool PrerequisitesMet
+    {
+        get
+        {
+            if (requiredFilledPoints == null || requiredFilledPoints.Count == 0) return true;
+            foreach (ItemPlacePoint point in requiredFilledPoints)
+                if (point == null || !point.IsOccupied) return false;
+            return true;
+        }
+    }
 
     public event Action OnStateChanged;
 
@@ -32,10 +47,24 @@ public class ItemPlacePoint : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        if (requiredFilledPoints == null) return;
+        foreach (ItemPlacePoint point in requiredFilledPoints)
+            if (point != null) point.OnStateChanged += RefreshHighlight;
+    }
+
+    private void OnDisable()
+    {
+        if (requiredFilledPoints == null) return;
+        foreach (ItemPlacePoint point in requiredFilledPoints)
+            if (point != null) point.OnStateChanged -= RefreshHighlight;
+    }
+
     public void SetHighlight(bool isHighlighted)
     {
         if (_feedbackRenderer == null || IsOccupied || _isHintActive) return;
-
+        if (isHighlighted && !PrerequisitesMet) return;
         _feedbackRenderer.enabled = isHighlighted;
         _feedbackRenderer.material = isHighlighted ? _highlightMaterial : _defaultMaterial;
     }
@@ -43,7 +72,6 @@ public class ItemPlacePoint : MonoBehaviour
     public void SetHintHighlight(bool active)
     {
         if (_feedbackRenderer == null || IsOccupied || IsEndGoal) return;
-
         _isHintActive = active;
         _feedbackRenderer.enabled = active;
         _feedbackRenderer.material = active ? _hintMaterial : _defaultMaterial;
@@ -61,5 +89,14 @@ public class ItemPlacePoint : MonoBehaviour
     {
         IsOccupied = false;
         OnStateChanged?.Invoke();
+    }
+
+    private void RefreshHighlight()
+    {
+        if (_feedbackRenderer == null || IsOccupied) return;
+        if (_feedbackRenderer.enabled)
+        {
+            _feedbackRenderer.material = _defaultMaterial;
+        }
     }
 }

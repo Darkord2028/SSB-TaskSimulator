@@ -172,8 +172,8 @@ public class PlayerItemHandler : MonoBehaviour
             for (int i = 0; i < hitCount; i++)
             {
                 ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
-                if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type)
-                    continue;
+                if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type) continue;
+                if (!placePoint.PrerequisitesMet) continue;
 
                 Vector3 dirToPoint = placePoint.transform.position - playerPos;
                 dirToPoint.y = 0;

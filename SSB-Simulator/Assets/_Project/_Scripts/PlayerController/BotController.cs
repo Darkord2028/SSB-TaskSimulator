@@ -19,6 +19,10 @@ namespace SSB
         [SerializeField] private float groundedDownForce = -2f;
         [SerializeField] private float jumpForce = 10f;
 
+        [Header("Air Control")]
+        [SerializeField] private float airControlMultiplier = 0.3f;
+        [SerializeField] private float airSpeedMultiplier = 0.6f;
+
         [Header("Ground Check")]
         [SerializeField] private float groundCheckRadius = 0.35f;
         [SerializeField] private LayerMask groundMask;
@@ -239,6 +243,7 @@ namespace SSB
         {
             int hitCount = Physics.OverlapSphereNonAlloc(
                 groundCheck.position, groundCheckRadius, groundHitColliders, groundMask);
+
             return hitCount > 0 || characterController.isGrounded;
         }
 
@@ -251,8 +256,10 @@ namespace SSB
 
         private void UpdateGravity(float deltaTime)
         {
-            if (isGrounded && verticalVelocity < 0f)
+            if (isGrounded && verticalVelocity < 0.01f)
+            {
                 verticalVelocity = groundedDownForce;
+            }
             else
             {
                 verticalVelocity += gravity * deltaTime;
@@ -264,15 +271,8 @@ namespace SSB
         {
             if (cameraReference == null)
             {
-                if (Camera.main != null)
-                {
-                    cameraReference = Camera.main.transform;
-                }
-                else
-                {
-                    currentMovementVelocity = Vector3.zero;
-                    return;
-                }
+                if (Camera.main != null) cameraReference = Camera.main.transform;
+                else { currentMovementVelocity = Vector3.zero; return; }
             }
 
             moveAmount = _currentInput.Movement.magnitude;
@@ -280,6 +280,9 @@ namespace SSB
             float targetSpeed = 0f;
             if (moveAmount > 0.01f)
                 targetSpeed = moveAmount > 0.5f ? runSpeed : walkSpeed;
+
+            if (!isGrounded)
+                targetSpeed *= airSpeedMultiplier;
 
             Vector3 moveDirection = cameraReference.forward * _currentInput.Movement.y
                                   + cameraReference.right * _currentInput.Movement.x;
@@ -292,6 +295,10 @@ namespace SSB
             targetMovementVelocity = moveDirection * targetSpeed;
 
             float accelRate = (targetMovementVelocity.sqrMagnitude > 0.01f) ? acceleration : deceleration;
+
+            if (!isGrounded)
+                accelRate *= airControlMultiplier;
+
             currentMovementVelocity = Vector3.MoveTowards(
                 currentMovementVelocity, targetMovementVelocity, accelRate * deltaTime);
 
