@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using Unity.Cinemachine;
@@ -7,33 +8,27 @@ using SSB;
 
 public class BotManager : MonoBehaviour
 {
-    [Header("Bot Config")]
-    [SerializeField] private GameObject botPrefab;
-    [SerializeField] private int botCount = 3;
-    [SerializeField] private float botSpawnSpace = 2f;
+    [Header("Global Configuration")]
+    [SerializeField] private BotManagerConfig config;
 
-    [Header("UI Config")]
+    [Header("Scene-Specific References")]
+    [SerializeField] private Transform botContainer;
+    [SerializeField] private CinemachineCamera introCamera;
+    [SerializeField] private GameObject infoCanvas;
+    [SerializeField] private GameObject levelCompletedPanel;
     [SerializeField] private Transform buttonContainer;
-    [SerializeField] private GameObject buttonPrefab;
     [SerializeField] private Button passItemButton;
+    [SerializeField] private Button rulesPanelButton;
     [SerializeField] private TextMeshProUGUI pickUpItemButtonText;
     [SerializeField] private TextMeshProUGUI infoPanelText;
     [SerializeField] private TextMeshProUGUI timerText;
-
-    [Header("Text Info")]
-    [TextArea] [SerializeField] private string wrongItemPlacementText;
-    [TextArea] [SerializeField] private string touchedHazardArea;
-    [TextArea] [SerializeField] private string itemOverloadText;
-
-    [Header("Camera Config")]
     [SerializeField] private CinemachineCamera cinemachineCamera;
-
-    [Header("References")]
     [SerializeField] private LevelGoal _levelGoal;
-    [SerializeField] private HintSystem hintSystem;
+
+    private HintSystem hintSystem;
 
     public int CurrentBotIndex => _currentBotIndex;
-    public int BotCount => botCount;
+    public int BotCount => config.defaultBotCount;
 
     private Dictionary<int, BotController> _spawnedBots = new Dictionary<int, BotController>();
     private int _currentBotIndex = -1;
@@ -43,10 +38,40 @@ public class BotManager : MonoBehaviour
 
     #region Unity Callbacks
 
+    private void OnEnable()
+    {
+        _levelGoal.OnLevelComplete.AddListener(HandleLevelComplete);
+    }
+
+    private void OnDisable()
+    {
+        _levelGoal.OnLevelComplete.RemoveListener(HandleLevelComplete);
+    }
+
+    private void Awake()
+    {
+        hintSystem = GetComponent<HintSystem>();
+    }
+
     private void Start()
     {
+        if (config == null)
+        {
+            Debug.LogError("BotManagerConfig is missing! Please assign it in the inspector.");
+            return;
+        }
+
+        hintSystem.SetTimePenalty(config.timePenaltySeconds);
+        hintSystem.SetTimePenalty(config.hintDuration);
+
         GameContext.Instance.RegisterLevel(this, _levelGoal, hintSystem);
         SpawnBots();
+
+        if (infoCanvas != null) infoCanvas.gameObject.SetActive(true);
+        if (rulesPanelButton != null)
+        {
+            rulesPanelButton.onClick.AddListener(HandleCinematic);
+        }
     }
 
     private void Update()
@@ -63,47 +88,89 @@ public class BotManager : MonoBehaviour
 
     #endregion
 
+    #region Intro Sequence
+
+    private void HandleCinematic()
+    {
+        if (config.playIntroCinematic && introCamera != null)
+        {
+            StartCoroutine(PlayIntroSequence());
+        }
+        else
+        {
+            EndIntroSequence();
+        }
+    }
+
+    private IEnumerator PlayIntroSequence()
+    {
+        introCamera.gameObject.SetActive(true);
+        cinemachineCamera.gameObject.SetActive(false);
+
+        CinemachineSplineDolly splineDolly = introCamera.GetComponent<CinemachineSplineDolly>();
+
+        if (splineDolly != null)
+        {
+            float elapsed = 0f;
+            while (elapsed < config.introDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / config.introDuration;
+                splineDolly.CameraPosition = Mathf.SmoothStep(0f, 1f, t);
+                yield return null;
+            }
+        }
+        else
+        {
+            yield return new WaitForSeconds(config.introDuration);
+        }
+
+        EndIntroSequence();
+    }
+
+    private void EndIntroSequence()
+    {
+        if (introCamera != null) introCamera.gameObject.SetActive(false);
+        cinemachineCamera.gameObject.SetActive(true);
+        if (_spawnedBots.Count > 0) SwitchToBot(0);
+    }
+
+    #endregion
+
     #region Spawning
 
     protected virtual BotController SpawnBot(Vector3 position, Quaternion rotation, int index)
     {
-        GameObject botInstance = Instantiate(botPrefab, position, rotation);
+        GameObject botInstance = Instantiate(config.botPrefab, position, rotation, botContainer);
         botInstance.name = $"Bot_{index + 1}";
         return botInstance.GetComponent<BotController>();
     }
 
     private void SpawnBots()
     {
-        for (int i = 0; i < botCount; ++i)
+        for (int i = 0; i < config.defaultBotCount; ++i)
         {
             Vector3 spawnPos = new Vector3(
-                transform.position.x,
-                transform.position.y,
-                transform.position.z + _currentSpawnSpace);
+                transform.position.x, transform.position.y, transform.position.z + _currentSpawnSpace);
 
-            _currentSpawnSpace += botSpawnSpace;
+            _currentSpawnSpace += config.botSpawnSpace;
 
             BotController botController = SpawnBot(spawnPos, Quaternion.identity, i);
             _spawnedBots.Add(i, botController);
             botController.SetBotManager(this);
             botController.SetChestNumber(i + 1);
-            botController.transform.SetParent(transform);
 
             CreateBotButton(i);
         }
-
-        if (_spawnedBots.Count > 0)
-            SwitchToBot(0);
     }
 
     private void CreateBotButton(int index)
     {
-        GameObject buttonInstance = Instantiate(buttonPrefab, buttonContainer);
+        GameObject buttonInstance = Instantiate(config.buttonPrefab, buttonContainer);
         buttonInstance.name = $"Button_{index + 1}";
 
         TextMeshProUGUI buttonText = buttonInstance.GetComponentInChildren<TextMeshProUGUI>();
-        if (buttonText != null)
-            buttonText.text = $"{index + 1}";
+        if (buttonText != null) buttonText.text = $"{index + 1}";
 
         int botIndex = index;
         Button btn = buttonInstance.GetComponent<Button>();
@@ -112,7 +179,7 @@ public class BotManager : MonoBehaviour
 
     #endregion
 
-    #region Bot Switching
+    #region Bot Switching.
 
     public void SwitchToBot(int index)
     {
@@ -141,33 +208,26 @@ public class BotManager : MonoBehaviour
 
     public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;
 
-    public void SetPickupItemText(string text)
+    public void SetPickupItemText(string text) => pickUpItemButtonText.text = text;
+
+    public void TogglePassItemButton(bool enable) => passItemButton.gameObject.SetActive(enable);
+
+    #endregion
+
+    #region Level Complete
+
+    private void HandleLevelComplete()
     {
-        pickUpItemButtonText.text = text;
-    }
-    public void TogglePassItemButton(bool enable)
-    {
-        passItemButton.gameObject.SetActive(enable);
+        levelCompletedPanel.SetActive(true);
     }
 
     #endregion
 
     #region Info Panels
 
-    public void ShowWrongPlacementPanel(bool show)
-    {
-        ShowInfoPanel(wrongItemPlacementText, show);
-    }
-
-    public void ShowHazardTouchedPanel(bool show)
-    {
-        ShowInfoPanel(touchedHazardArea, show);
-    }
-
-    public void ShowItemOverloadPanel(bool show)
-    {
-        ShowInfoPanel(itemOverloadText, show);
-    }
+    public void ShowWrongPlacementPanel(bool show) => ShowInfoPanel(config.wrongItemPlacementText, show);
+    public void ShowHazardTouchedPanel(bool show) => ShowInfoPanel(config.touchedHazardArea, show);
+    public void ShowItemOverloadPanel(bool show) => ShowInfoPanel(config.itemOverloadText, show);
 
     private void ShowInfoPanel(string text, bool show)
     {
@@ -188,6 +248,5 @@ public class BotManager : MonoBehaviour
             }
         }
     }
-
     #endregion
 }

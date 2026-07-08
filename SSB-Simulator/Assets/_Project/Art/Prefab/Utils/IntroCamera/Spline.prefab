@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &753720130112251293
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6388173406098929538}
+  - component: {fileID: 5678375911980264071}
+  - component: {fileID: 2034568466207877791}
+  m_Layer: 0
+  m_Name: Spline
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6388173406098929538
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 753720130112251293}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.21, y: 0.00000028907425, z: -5.64}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5678375911980264071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 753720130112251293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots:
+    - Position:
+        x: -4.62
+        y: 3.1299999
+        z: 0.001584053
+      TangentIn:
+        x: 0
+        y: 0
+        z: -3.2297425
+      TangentOut:
+        x: 0
+        y: 0
+        z: 3.2297425
+      Rotation:
+        value:
+          x: 0.0110360915
+          y: -0.34220457
+          z: -0.0028012171
+          w: 0.93955654
+    - Position:
+        x: -4.7814474
+        y: 2.9499998
+        z: 7.701584
+      TangentIn:
+        x: 0
+        y: 0
+        z: -3.1678834
+      TangentOut:
+        x: 0
+        y: 0
+        z: 3.1678834
+      Rotation:
+        value:
+          x: 0.026555253
+          y: 0.18391868
+          z: 0.0015672486
+          w: 0.9825814
+    - Position:
+        x: 0.30855274
+        y: 2.5299997
+        z: 14.821585
+      TangentIn:
+        x: 0
+        y: 0
+        z: -2.4894347
+      TangentOut:
+        x: 0
+        y: 0
+        z: 2.4894347
+      Rotation:
+        value:
+          x: -0.0029273701
+          y: 0.6240214
+          z: 0.03327537
+          w: 0.78069293
+    - Position:
+        x: 7.381117
+        y: 3.4910207
+        z: 8.570621
+      TangentIn:
+        x: 0
+        y: 0
+        z: -4.4871674
+      TangentOut:
+        x: 0
+        y: 0
+        z: 4.4871674
+      Rotation:
+        value:
+          x: 0.012973017
+          y: 0.98844576
+          z: 0.029614745
+          w: 0.1480859
+    - Position:
+        x: 5.197563
+        y: 3.4910197
+        z: -3.44227
+      TangentIn:
+        x: 0
+        y: 0
+        z: -3.2741504
+      TangentOut:
+        x: 0
+        y: 0
+        z: 3.2741504
+      Rotation:
+        value:
+          x: -0.087363645
+          y: 0.86579883
+          z: 0.025733402
+          w: -0.49203426
+    m_MetaData:
+    - Mode: 2
+      Tension: 0.5
+    - Mode: 2
+      Tension: 0.5
+    - Mode: 2
+      Tension: 0.5
+    - Mode: 2
+      Tension: 0.5
+    - Mode: 2
+      Tension: 0.5
+    m_Closed: 1
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
+--- !u!114 &2034568466207877791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 753720130112251293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5342500578afb24a9b83d6343d32a0f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineSmoother
+  AutoSmooth: 1

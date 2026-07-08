@@ -5,9 +5,8 @@ namespace SSB
 {
     public class HintSystem : MonoBehaviour
     {
-        [Header("Config")]
-        [SerializeField] private float timePenaltySeconds = 180f;
-        [SerializeField] private float hintDuration = 5f;
+        private float timePenaltySeconds = 180f;
+        private float hintDuration = 5f;
 
         public int HintsUsed { get; private set; }
 
@@ -61,6 +60,16 @@ namespace SSB
             }
 
             _activeHintPoints.Clear();
+        }
+
+        public void SetTimePenalty(float timePenaltySeconds)
+        {
+            this.timePenaltySeconds = timePenaltySeconds;
+        }
+
+        public void HintDuration(float hintDuration)
+        {
+            this.hintDuration = hintDuration;
         }
     }
 }
