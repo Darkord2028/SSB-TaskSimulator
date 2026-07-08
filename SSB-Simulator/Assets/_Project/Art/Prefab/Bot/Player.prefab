@@ -1034,7 +1034,7 @@ MonoBehaviour:
   gravity: -20
   maxFallSpeed: -40
   groundedDownForce: -8
-  jumpForce: 8
+  jumpForce: 6
   airControlMultiplier: 0.2
   airSpeedMultiplier: 0.4
   groundCheckRadius: 0.13

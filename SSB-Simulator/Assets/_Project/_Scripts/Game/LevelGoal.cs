@@ -22,6 +22,7 @@ namespace SSB
         public float CurrentTime => _currentTime;
 
         private HashSet<BotController> _botsInZone = new HashSet<BotController>();
+        private bool isTimerPaused = true;
         private bool _isLevelComplete;
         private bool _isLevelLost;
         private float _currentTime;
@@ -46,7 +47,7 @@ namespace SSB
         {
             if (_isLevelComplete || _isLevelLost) return;
 
-            if (_currentTime > 0)
+            if (_currentTime > 0 && !isTimerPaused)
             {
                 _currentTime -= Time.deltaTime;
                 if (_currentTime <= 0)
@@ -147,6 +148,11 @@ namespace SSB
             }
 
             return points;
+        }
+
+        public void EnableTimer(bool enable)
+        {
+            isTimerPaused = !enable;
         }
 
         #endregion

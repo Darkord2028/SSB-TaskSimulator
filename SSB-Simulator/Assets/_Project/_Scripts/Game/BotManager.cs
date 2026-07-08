@@ -133,6 +133,8 @@ public class BotManager : MonoBehaviour
         if (introCamera != null) introCamera.gameObject.SetActive(false);
         cinemachineCamera.gameObject.SetActive(true);
         if (_spawnedBots.Count > 0) SwitchToBot(0);
+
+        _levelGoal.EnableTimer(true);
     }
 
     #endregion
