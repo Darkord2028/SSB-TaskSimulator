@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edd50f94547fe1f478a06b03156a8cdb, type: 3}
+  m_Name: FGT_Config
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.BotManagerConfig
+  botPrefab: {fileID: 6185881657653027178, guid: 0dd12e017a04b4948a228235e4b16142, type: 3}
+  defaultBotCount: 5
+  botSpawnSpace: 2
+  playIntroCinematic: 1
+  introDuration: 8
+  buttonPrefab: {fileID: 468930085677239141, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
+  wrongItemPlacementText: Invalid Placement. Planks must connect to white zones.
+  touchedHazardArea: 'Penalty: You touched a hazard zone!'
+  itemOverloadText: 'Rule Violation: Capacity limit exceeded!'

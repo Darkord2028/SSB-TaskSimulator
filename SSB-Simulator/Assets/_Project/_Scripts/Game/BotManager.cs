@@ -62,7 +62,7 @@ public class BotManager : MonoBehaviour
         }
 
         hintSystem.SetTimePenalty(config.timePenaltySeconds);
-        hintSystem.SetTimePenalty(config.hintDuration);
+        hintSystem.SetHintDuration(config.hintDuration);
 
         GameContext.Instance.RegisterLevel(this, _levelGoal, hintSystem);
         SpawnBots();

@@ -29,11 +29,11 @@ public class ItemBase : MonoBehaviour, IPickable
     public bool IsHeld { get; private set; }
     public ItemPlacePoint AssignedPoint { get; private set; }
     public virtual bool CanPickUp => !IsHeld;
-    public Outline GetOutline => _outline;
 
     private BotManager BotManager => GameContext.Instance != null ? GameContext.Instance.BotManager : null;
 
     private Collider[] _colliders;
+    private Outline[] _outlines;
     private Rigidbody _rb;
     private Outline _outline;
     private Collider[] _hitBots = new Collider[10];
@@ -47,7 +47,8 @@ public class ItemBase : MonoBehaviour, IPickable
     {
         _colliders = GetComponentsInChildren<Collider>();
         _rb = GetComponent<Rigidbody>();
-        _outline = GetComponent<Outline>();
+
+        _outlines = GetComponentsInChildren<Outline>(true);
     }
 
     private void Update()
@@ -168,6 +169,17 @@ public class ItemBase : MonoBehaviour, IPickable
             return transform.position.y - dropAnchor.position.y;
 
         return 0f;
+    }
+
+    public virtual void SetHighlight(bool state)
+    {
+        if (_outlines == null) return;
+
+        foreach (Outline outline in _outlines)
+        {
+            if (outline != null)
+                outline.enabled = state;
+        }
     }
 
     #endregion

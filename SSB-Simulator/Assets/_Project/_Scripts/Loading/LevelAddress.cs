@@ -13,7 +13,7 @@ namespace SSB
 
         public string ToSceneName() => $"World{World}_Level{Level}";
 
-        public bool IsValid => World >= 1 && World <= 4 && Level >= 1 && Level <= 10;
+        public bool IsValid => World >= 1 && World <= 4 && Level >= 1 && Level <= 30;
 
         public override string ToString() => $"W{World}L{Level}";
     }

@@ -16,10 +16,10 @@ EditorBuildSettings:
     guid: dda19c6180e6370458f994070b40e7f4
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level2.unity
-    guid: b4749b95e4166634b94d1f4e5f7a6fdc
+    guid: c6880fc7554e3024997c469647546598
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level3.unity
-    guid: cac0aa6d875b3e5428278d875a55da61
+    guid: 59e2dd63e43ba9848a5dca1f6c94164c
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level4.unity
     guid: 16110a9e85c871e45afd0673da6754d0
@@ -29,6 +29,39 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level6.unity
     guid: 41694837026886f40a749ddad9511ba7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level7.unity
+    guid: b1ff2d9ae16e45a4eb76d7f57defc856
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level8.unity
+    guid: 42fa7eb28fe927647ad78f0e23fe77f3
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level9.unity
+    guid: aa2397d57fdad6744bf1fbd7fb2b74dd
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level10.unity
+    guid: b74b60eddc075714cad8828bf9a7f57f
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level19.unity
+    guid: 959894bbe57c4a542804d7362a71f571
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level13.unity
+    guid: 957df254d2596924799e5cefac056f2c
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level14.unity
+    guid: cf1552d9f3c4620419a19b0093d9e7f2
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level1.unity
+    guid: 9677d1f5887daf34dbe7d9042b819c84
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level2.unity
+    guid: 31cea6ea56585804cba517e40947233f
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level3.unity
+    guid: 708d62e1336669345929a16e0227c7ab
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level4.unity
+    guid: 1512a93e6f9af864ea97b96612e3a5b6
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

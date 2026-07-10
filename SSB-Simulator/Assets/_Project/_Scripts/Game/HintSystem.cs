@@ -67,7 +67,7 @@ namespace SSB
             this.timePenaltySeconds = timePenaltySeconds;
         }
 
-        public void HintDuration(float hintDuration)
+        public void SetHintDuration(float hintDuration)
         {
             this.hintDuration = hintDuration;
         }

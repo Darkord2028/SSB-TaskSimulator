@@ -274,15 +274,17 @@ public class PlayerItemHandler : MonoBehaviour
         HeldItem.transform.SetParent(null);
         ItemBase placedItem = HeldItem;
         ItemPlacePoint pointToAssign = _currentTargetPlacePoint;
-        Collider itemCollider = HeldItem.GetComponentInChildren<Collider>();
 
         if (_currentTargetPlacePoint != null)
         {
             placedItem.transform.position = _currentTargetPlacePoint.transform.position;
             placedItem.transform.rotation = _currentTargetPlacePoint.transform.rotation;
+
             _currentTargetPlacePoint.Occupy();
             _currentTargetPlacePoint.SetHighlight(false);
             _currentTargetPlacePoint = null;
+
+            placedItem.OnPlaced(pointToAssign);
 
             if (pointToAssign.IsCorrectPlacement)
             {
@@ -314,18 +316,17 @@ public class PlayerItemHandler : MonoBehaviour
             {
                 Vector3 dropPos = hit.point + Vector3.up * placedItem.GetHeightOffset();
                 placedItem.OnDropped(dropPos, transform.forward, 0f);
-                HeldItem = null;
-                OnItemPlaced?.Invoke(placedItem);
             }
             else
             {
                 placedItem.transform.SetParent(holdPoint);
                 placedItem.transform.localPosition = Vector3.zero;
                 placedItem.transform.localRotation = Quaternion.identity;
+
+                return;
             }
         }
 
-        placedItem.OnPlaced(pointToAssign);
         HeldItem = null;
         OnItemPlaced?.Invoke(placedItem);
     }
@@ -396,8 +397,10 @@ public class PlayerItemHandler : MonoBehaviour
 
     private void SetOutline(ItemBase item, bool state)
     {
-        Outline outline = item.GetOutline;
-        if (outline != null) outline.enabled = state;
+        if (item != null)
+        {
+            item.SetHighlight(state);
+        }
     }
 
     #endregion

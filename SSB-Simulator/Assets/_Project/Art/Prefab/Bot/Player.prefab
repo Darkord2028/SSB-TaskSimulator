@@ -1026,17 +1026,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 028c366b4b725234199c62624722d71b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NewBotController
-  walkSpeed: 1
-  runSpeed: 8
+  walkSpeed: 1.5
+  runSpeed: 5
   acceleration: 50
   deceleration: 60
   rotationSpeed: 15
-  gravity: -20
+  gravity: -18
   maxFallSpeed: -40
   groundedDownForce: -8
-  jumpForce: 6
+  jumpForce: 5
   airControlMultiplier: 0.2
-  airSpeedMultiplier: 0.4
+  airSpeedMultiplier: 0.5
   groundCheckRadius: 0.13
   groundMask:
     serializedVersion: 2
@@ -1056,10 +1056,10 @@ MonoBehaviour:
   pushForce: 50
   playerWeight: 700
   cameraReference: {fileID: 0}
-  passOutline: {fileID: 0}
+  passOutline: {fileID: 8846574167949833177}
   teleportPosition: {fileID: 0}
   chestNumberText: {fileID: 4227577805904957971}
-  isGrounded: 0
+  isGrounded: 1
   currentSpeed: 0
   IsPossessed: 0
 --- !u!114 &4909366751275596874
