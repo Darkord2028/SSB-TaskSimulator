@@ -66,7 +66,7 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level18.unity
     guid: d51de8bb19a539148b67fa4f479b8d33
   - enabled: 1
-    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level19.unity
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level26.unity
     guid: 959894bbe57c4a542804d7362a71f571
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level20.unity
@@ -75,7 +75,7 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level21.unity
     guid: c856495872f73ea4587693008994d2c3
   - enabled: 1
-    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level22.unity
+    path: Assets/_Project/Scenes/Worlds/PGT/World1_Level28.unity
     guid: cf1552d9f3c4620419a19b0093d9e7f2
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/PGT/World1_Level23.unity
@@ -102,7 +102,7 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/CT/World3_Level5.unity
     guid: 5bc143319b8364b4580b9e241f660104
   - enabled: 1
-    path: Assets/_Project/Scenes/Worlds/CT/World3_Level6.unity
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level11.unity
     guid: d1b3d46535f3ebe4da527af07ae158f6
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/CT/World3_Level7.unity

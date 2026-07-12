@@ -311,7 +311,6 @@ MonoBehaviour:
   config: {fileID: 11400000, guid: cc7c8d610328ad34db97fce78e2ce5e3, type: 2}
   botContainer: {fileID: 4452217426155379776}
   introCamera: {fileID: 0}
-  gameplayUIContainer: {fileID: 6858644556742541427}
   infoCanvas: {fileID: 5142631578222365046}
   levelCompletedPanel: {fileID: 3645998991359846499}
   buttonContainer: {fileID: 3905853704432995991}
@@ -1632,9 +1631,17 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 929329924406843530, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2194490744020758078, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
       propertyPath: m_SizeDelta.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2194490744020758078, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -0.0008298684
       objectReference: {fileID: 0}
     - target: {fileID: 3145570752728816943, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
       propertyPath: m_AnchorMax.x
@@ -1727,6 +1734,26 @@ PrefabInstance:
     - target: {fileID: 7064428856607797985, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7840439295070880356, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_Value
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8417226600611814575, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 8417226600611814575, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 8597539866893478166, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 250
+      objectReference: {fileID: 0}
+    - target: {fileID: 8597539866893478166, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 250
       objectReference: {fileID: 0}
     - target: {fileID: 8606035938326110426, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
       propertyPath: m_Name
@@ -1833,8 +1860,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
---- !u!1 &6858644556742541427 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 8606035938326110426, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
-  m_PrefabInstance: {fileID: 2900323607813169321}
-  m_PrefabAsset: {fileID: 0}
