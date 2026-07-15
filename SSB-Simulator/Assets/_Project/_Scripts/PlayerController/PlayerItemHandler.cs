@@ -393,6 +393,23 @@ public class PlayerItemHandler : MonoBehaviour
 
     #endregion
 
+    #region Reset Logic
+
+    public void ForceDropItem()
+    {
+        if (HeldItem != null)
+        {
+            HeldItem.transform.SetParent(null);
+            HeldItem = null;
+        }
+
+        _pendingReturnItem = null;
+        _currentTargetItem = null;
+        _currentTargetPlacePoint = null;
+    }
+
+    #endregion
+
     #region Helpers
 
     private void SetOutline(ItemBase item, bool state)

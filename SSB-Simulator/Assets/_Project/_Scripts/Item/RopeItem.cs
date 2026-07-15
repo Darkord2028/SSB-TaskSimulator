@@ -42,6 +42,12 @@ public class RopeItem : ItemBase
         }
     }
 
+    protected override void OnReset()
+    {
+        base.OnReset();
+        SetVisualState(isTied: false);
+    }
+
     private void SetVisualState(bool isTied)
     {
         if (coiledModel != null) coiledModel.SetActive(!isTied);

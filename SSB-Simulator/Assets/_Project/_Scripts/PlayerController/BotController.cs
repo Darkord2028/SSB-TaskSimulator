@@ -356,6 +356,11 @@ namespace SSB
             safeGroundedTimer = 0f;
         }
 
+        public void ResetSafePosition()
+        {
+            lastSafePosition = transform.position;
+        }
+
         private void UpdateHazardPanel(float deltaTime)
         {
             _hazardPanelTimer.Tick(deltaTime);

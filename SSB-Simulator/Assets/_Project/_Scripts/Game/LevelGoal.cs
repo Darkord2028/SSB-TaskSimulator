@@ -1,16 +1,42 @@
 using UnityEngine;
 using UnityEngine.Events;
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace SSB
 {
+    [Serializable]
+    public class StructureRoute
+    {
+        public string RouteName;
+        [Tooltip("The correct points required to solve this structure.")]
+        public List<ItemPlacePoint> RouteDropPoints;
+
+        [Tooltip("Fake/Wrong points that activate to confuse the player.")]
+        public List<ItemPlacePoint> DecoyDropPoints;
+
+        [Header("Route Events")]
+        public UnityEvent OnRouteActivated;
+        public UnityEvent OnRouteCompleted;
+
+        public bool IsCompleted { get; set; }
+    }
+
     public class LevelGoal : MonoBehaviour
     {
         [Header("Win Conditions")]
         [SerializeField] private int botsRequired;
         [SerializeField] private int totalTime = 900;
+
+        [Tooltip("Leave this EMPTY if using Multi-Route structures below.")]
         [SerializeField] private List<ItemPlacePoint> requiredItemDropPoints;
+
+        [Header("Multi-Route Mechanics")]
+        [Tooltip("Wait this many seconds after bot enters ring before resetting.")]
+        [SerializeField] private float routeCompletionDelay = 2.0f;
+        [SerializeField] private List<StructureRoute> structureRoutes;
 
         [Header("References")]
         [SerializeField] private List<ItemPlacePoint> allItemDropPoints;
@@ -18,6 +44,7 @@ namespace SSB
         [Header("Events")]
         public UnityEvent OnLevelComplete;
         public UnityEvent OnLevelLost;
+        public UnityEvent OnRouteSelectionRequired;
 
         public float CurrentTime => _currentTime;
 
@@ -25,10 +52,13 @@ namespace SSB
         private bool isTimerPaused = true;
         private bool _isLevelComplete;
         private bool _isLevelLost;
+        private bool _isCompletingRoute;
         private float _currentTime;
+        private int _activeRouteIndex = -1;
 
         [Header("Debug")]
         [SerializeField] private int BotsFinished;
+        [SerializeField] private string ActiveRouteName = "None";
 
         #region Unity Callbacks
 
@@ -38,8 +68,23 @@ namespace SSB
 
             foreach (var point in requiredItemDropPoints)
             {
-                if (point != null)
-                    point.OnStateChanged += CheckWinCondition;
+                if (point != null) point.OnStateChanged += CheckWinCondition;
+            }
+
+            if (structureRoutes != null && structureRoutes.Count > 0)
+            {
+                foreach (var route in structureRoutes)
+                {
+                    foreach (var point in route.RouteDropPoints)
+                        if (point != null) point.OnStateChanged += CheckWinCondition;
+                }
+
+                EnableTimer(false);
+                OnRouteSelectionRequired?.Invoke();
+            }
+            else
+            {
+                EnableTimer(true);
             }
         }
 
@@ -62,15 +107,23 @@ namespace SSB
         {
             foreach (var point in requiredItemDropPoints)
             {
-                if (point != null)
-                    point.OnStateChanged -= CheckWinCondition;
+                if (point != null) point.OnStateChanged -= CheckWinCondition;
+            }
+
+            if (structureRoutes != null)
+            {
+                foreach (var route in structureRoutes)
+                {
+                    foreach (var point in route.RouteDropPoints)
+                        if (point != null) point.OnStateChanged -= CheckWinCondition;
+                }
             }
         }
 
         private void OnTriggerEnter(Collider other)
         {
             BotController bot = other.GetComponent<BotController>();
-            if (bot != null)
+            if (bot != null && !_botsInZone.Contains(bot))
             {
                 _botsInZone.Add(bot);
                 BotsFinished = _botsInZone.Count;
@@ -81,7 +134,7 @@ namespace SSB
         private void OnTriggerExit(Collider other)
         {
             BotController bot = other.GetComponent<BotController>();
-            if (bot != null)
+            if (bot != null && _botsInZone.Contains(bot))
             {
                 _botsInZone.Remove(bot);
                 BotsFinished = _botsInZone.Count;
@@ -90,16 +143,138 @@ namespace SSB
 
         #endregion
 
+        #region Multi-Route Logic
+
+        public void SelectRoute(int index)
+        {
+            if (index < 0 || index >= structureRoutes.Count) return;
+
+            _activeRouteIndex = index;
+            var activeRoute = structureRoutes[_activeRouteIndex];
+            ActiveRouteName = activeRoute.RouteName;
+
+            for (int i = 0; i < structureRoutes.Count; i++)
+            {
+                bool isThisRouteActive = (i == _activeRouteIndex);
+
+                foreach (var point in structureRoutes[i].RouteDropPoints)
+                {
+                    if (point != null) point.gameObject.SetActive(isThisRouteActive);
+                }
+
+                foreach (var point in structureRoutes[i].DecoyDropPoints)
+                {
+                    if (point != null) point.gameObject.SetActive(isThisRouteActive);
+                }
+            }
+
+            EnableTimer(true);
+            activeRoute.OnRouteActivated?.Invoke();
+        }
+
+        public List<StructureRoute> GetAvailableRoutes()
+        {
+            return structureRoutes;
+        }
+
+        #endregion
+
         #region Win/Lose Logic
 
         private void CheckWinCondition()
         {
-            if (_isLevelComplete) return;
-            if (_botsInZone.Count < botsRequired) return;
+            if (_isLevelComplete || _isCompletingRoute) return;
 
-            bool allItemsPlaced = requiredItemDropPoints.All(p => p != null && p.IsOccupied);
-            if (!allItemsPlaced) return;
+            if (structureRoutes != null && structureRoutes.Count > 0)
+            {
+                if (_activeRouteIndex < 0 || _activeRouteIndex >= structureRoutes.Count) return;
 
+                var activeRoute = structureRoutes[_activeRouteIndex];
+                if (activeRoute.IsCompleted) return;
+
+                bool allItemsPlaced = activeRoute.RouteDropPoints.Where(p => p != null).All(p => p.IsOccupied);
+                if (!allItemsPlaced) return;
+
+                if (_botsInZone.Count < 1) return;
+
+                StartCoroutine(CompleteRouteSequence(activeRoute));
+            }
+            else
+            {
+                if (_botsInZone.Count < botsRequired) return;
+
+                bool allItemsPlaced = requiredItemDropPoints.Where(p => p != null).All(p => p.IsOccupied);
+                if (!allItemsPlaced) return;
+
+                TriggerLevelComplete();
+            }
+        }
+
+        private IEnumerator CompleteRouteSequence(StructureRoute activeRoute)
+        {
+            _isCompletingRoute = true;
+
+            EnableTimer(false);
+
+            yield return new WaitForSeconds(routeCompletionDelay);
+
+            activeRoute.IsCompleted = true;
+
+            foreach (var point in activeRoute.RouteDropPoints)
+            {
+                if (point != null) point.enabled = false;
+            }
+            foreach (var point in activeRoute.DecoyDropPoints)
+            {
+                if (point != null) point.gameObject.SetActive(false);
+            }
+
+            activeRoute.OnRouteCompleted?.Invoke();
+
+            if (structureRoutes.All(r => r.IsCompleted))
+            {
+                TriggerLevelComplete();
+            }
+            else
+            {
+                _activeRouteIndex = -1;
+                ActiveRouteName = "Choosing...";
+
+                ResetWorldState();
+
+                OnRouteSelectionRequired?.Invoke();
+            }
+
+            _isCompletingRoute = false;
+        }
+
+        private void ResetWorldState()
+        {
+            _botsInZone.Clear();
+            BotsFinished = 0;
+
+            if (GameContext.Instance != null && GameContext.Instance.BotManager != null)
+            {
+                GameContext.Instance.BotManager.ResetBotsToSpawn();
+            }
+
+            if (allItemDropPoints != null)
+            {
+                foreach (var point in allItemDropPoints)
+                {
+                    if (point != null) point.Vacate();
+                }
+            }
+
+            ItemBase[] allItems = FindObjectsByType<ItemBase>(FindObjectsSortMode.None);
+            foreach (var item in allItems)
+            {
+                if (item != null) item.ResetToStart();
+            }
+        }
+
+        private void TriggerLevelComplete()
+        {
             _isLevelComplete = true;
             OnLevelComplete?.Invoke();
 
@@ -146,7 +321,6 @@ namespace SSB
                     points.Add(itemPoint);
                 }
             }
-
             return points;
         }
 

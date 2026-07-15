@@ -16,6 +16,12 @@ public class BotManager : MonoBehaviour
     [SerializeField] private CinemachineCamera introCamera;
     [SerializeField] private GameObject infoCanvas;
     [SerializeField] private GameObject levelCompletedPanel;
+
+    [Header("Route Selection UI")]
+    [SerializeField] private GameObject routeSelectionPanel;
+    [SerializeField] private Transform routeButtonContainer;
+
+    [Header("Standard UI")]
     [SerializeField] private Transform buttonContainer;
     [SerializeField] private Button passItemButton;
     [SerializeField] private Button rulesPanelButton;
@@ -31,21 +37,28 @@ public class BotManager : MonoBehaviour
     public int BotCount => config.defaultBotCount;
 
     private Dictionary<int, BotController> _spawnedBots = new Dictionary<int, BotController>();
+    private Dictionary<int, Vector3> _botSpawnPositions = new Dictionary<int, Vector3>();
+    private Dictionary<int, Quaternion> _botSpawnRotations = new Dictionary<int, Quaternion>();
     private int _currentBotIndex = -1;
     private int _lastDisplayedSecond = -1;
     private float _currentSpawnSpace;
     private string _activeInfoText;
+
+    private bool _isCinematicPlaying = false;
+    private bool _pendingRouteSelection = false;
 
     #region Unity Callbacks
 
     private void OnEnable()
     {
         _levelGoal.OnLevelComplete.AddListener(HandleLevelComplete);
+        _levelGoal.OnRouteSelectionRequired.AddListener(HandleRouteSelectionRequired);
     }
 
     private void OnDisable()
     {
         _levelGoal.OnLevelComplete.RemoveListener(HandleLevelComplete);
+        _levelGoal.OnRouteSelectionRequired.RemoveListener(HandleRouteSelectionRequired);
     }
 
     private void Awake()
@@ -55,11 +68,7 @@ public class BotManager : MonoBehaviour
 
     private void Start()
     {
-        if (config == null)
-        {
-            Debug.LogError("BotManagerConfig is missing! Please assign it in the inspector.");
-            return;
-        }
+        if (config == null) return;
 
         hintSystem.SetTimePenalty(config.timePenaltySeconds);
         hintSystem.SetHintDuration(config.hintDuration);
@@ -68,10 +77,21 @@ public class BotManager : MonoBehaviour
         SpawnBots();
 
         if (infoCanvas != null) infoCanvas.gameObject.SetActive(true);
+        if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
+
         if (rulesPanelButton != null)
         {
             rulesPanelButton.onClick.AddListener(HandleCinematic);
         }
+
+        CinemachineInputAxisController cinemachineInputAxisController = cinemachineCamera.GetComponent<CinemachineInputAxisController>();
+        var xController = cinemachineInputAxisController.Controllers[0];
+        var yController = cinemachineInputAxisController.Controllers[1];
+
+        xController.Input.Gain = config.xGain;
+        yController.Input.Gain = config.yGain;
+
+        HandleCinematic();
     }
 
     private void Update()
@@ -104,6 +124,7 @@ public class BotManager : MonoBehaviour
 
     private IEnumerator PlayIntroSequence()
     {
+        _isCinematicPlaying = true;
         introCamera.gameObject.SetActive(true);
         cinemachineCamera.gameObject.SetActive(false);
 
@@ -130,11 +151,72 @@ public class BotManager : MonoBehaviour
 
     private void EndIntroSequence()
     {
+        _isCinematicPlaying = false;
         if (introCamera != null) introCamera.gameObject.SetActive(false);
         cinemachineCamera.gameObject.SetActive(true);
-        if (_spawnedBots.Count > 0) SwitchToBot(0);
 
-        _levelGoal.EnableTimer(true);
+        if (_pendingRouteSelection)
+        {
+            _pendingRouteSelection = false;
+            ShowRouteSelectionUI();
+        }
+        else
+        {
+            if (_spawnedBots.Count > 0) SwitchToBot(0);
+            _levelGoal.EnableTimer(true);
+        }
+    }
+
+    #endregion
+
+    #region Multi-Route Selection
+
+    private void HandleRouteSelectionRequired()
+    {
+        if (_isCinematicPlaying)
+            _pendingRouteSelection = true;
+        else
+            ShowRouteSelectionUI();
+    }
+
+    private void ShowRouteSelectionUI()
+    {
+        if (routeSelectionPanel == null) return;
+
+        routeSelectionPanel.SetActive(true);
+
+        foreach (Transform child in routeButtonContainer)
+        {
+            Destroy(child.gameObject);
+        }
+
+        List<StructureRoute> routes = _levelGoal.GetAvailableRoutes();
+
+        for (int i = 0; i < routes.Count; i++)
+        {
+            if (routes[i].IsCompleted) continue;
+
+            int routeIndex = i;
+            GameObject btnObj = Instantiate(config.structureButtonPrefab, routeButtonContainer);
+
+            TextMeshProUGUI btnText = btnObj.GetComponentInChildren<TextMeshProUGUI>();
+            if (btnText != null) btnText.text = routes[i].RouteName;
+
+            Button btn = btnObj.GetComponent<Button>();
+            btn.onClick.AddListener(() => OnRouteButtonClicked(routeIndex));
+        }
+    }
+
+    private void OnRouteButtonClicked(int routeIndex)
+    {
+        if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
+
+        _levelGoal.SelectRoute(routeIndex);
+
+        if (_currentBotIndex == -1 && _spawnedBots.Count > 0)
+        {
+            SwitchToBot(0);
+        }
     }
 
     #endregion
@@ -152,13 +234,15 @@ public class BotManager : MonoBehaviour
     {
         for (int i = 0; i < config.defaultBotCount; ++i)
         {
-            Vector3 spawnPos = new Vector3(
-                transform.position.x, transform.position.y, transform.position.z + _currentSpawnSpace);
-
+            Vector3 spawnPos = new Vector3(transform.position.x, transform.position.y, transform.position.z + _currentSpawnSpace);
             _currentSpawnSpace += config.botSpawnSpace;
 
             BotController botController = SpawnBot(spawnPos, Quaternion.identity, i);
             _spawnedBots.Add(i, botController);
+
+            _botSpawnPositions.Add(i, spawnPos);
+            _botSpawnRotations.Add(i, Quaternion.identity);
+
             botController.SetBotManager(this);
             botController.SetChestNumber(i + 1);
 
@@ -168,7 +252,7 @@ public class BotManager : MonoBehaviour
 
     private void CreateBotButton(int index)
     {
-        GameObject buttonInstance = Instantiate(config.buttonPrefab, buttonContainer);
+        GameObject buttonInstance = Instantiate(config.botButtonPrefab, buttonContainer);
         buttonInstance.name = $"Button_{index + 1}";
 
         TextMeshProUGUI buttonText = buttonInstance.GetComponentInChildren<TextMeshProUGUI>();
@@ -181,7 +265,7 @@ public class BotManager : MonoBehaviour
 
     #endregion
 
-    #region Bot Switching.
+    #region Bot Switching
 
     public void SwitchToBot(int index)
     {
@@ -208,24 +292,45 @@ public class BotManager : MonoBehaviour
         }
     }
 
+    public void ResetBotsToSpawn()
+    {
+        foreach (var kvp in _spawnedBots)
+        {
+            int index = kvp.Key;
+            BotController bot = kvp.Value;
+
+            if (bot.ItemHandler != null) bot.ItemHandler.ForceDropItem();
+
+            CharacterController cc = bot.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+
+            bot.transform.position = _botSpawnPositions[index];
+            bot.transform.rotation = _botSpawnRotations[index];
+
+            // FIX: Ensure the bot doesn't respawn back in the hazard zone!
+            bot.ResetSafePosition();
+
+            if (cc != null) cc.enabled = true;
+        }
+        SwitchToBot(0);
+
+        // FIX: Force the camera to snap to the new position instantly
+        if (cinemachineCamera != null)
+            cinemachineCamera.PreviousStateIsValid = false;
+    }
+
     public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;
-
     public void SetPickupItemText(string text) => pickUpItemButtonText.text = text;
-
     public void TogglePassItemButton(bool enable) => passItemButton.gameObject.SetActive(enable);
 
     #endregion
 
-    #region Level Complete
+    #region Level Complete & Info Panels
 
     private void HandleLevelComplete()
     {
         levelCompletedPanel.SetActive(true);
     }
-
-    #endregion
-
-    #region Info Panels
 
     public void ShowWrongPlacementPanel(bool show) => ShowInfoPanel(config.wrongItemPlacementText, show);
     public void ShowHazardTouchedPanel(bool show) => ShowInfoPanel(config.touchedHazardArea, show);

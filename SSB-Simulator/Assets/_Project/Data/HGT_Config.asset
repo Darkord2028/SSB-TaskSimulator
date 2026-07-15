@@ -15,9 +15,14 @@ MonoBehaviour:
   botPrefab: {fileID: 6185881657653027178, guid: 0dd12e017a04b4948a228235e4b16142, type: 3}
   defaultBotCount: 5
   botSpawnSpace: 2
+  timePenaltySeconds: 180
+  hintDuration: 5
+  xGain: 200
+  yGain: 150
   playIntroCinematic: 1
   introDuration: 8
-  buttonPrefab: {fileID: 468930085677239141, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
+  botButtonPrefab: {fileID: 468930085677239141, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
+  structureButtonPrefab: {fileID: 468930085677239141, guid: cd64e9976e8a6ca43b21ad726843442d, type: 3}
   wrongItemPlacementText: Invalid Placement. Planks must connect to white zones.
   touchedHazardArea: 'Penalty: You touched a hazard zone!'
   itemOverloadText: 'Rule Violation: Capacity limit exceeded!'

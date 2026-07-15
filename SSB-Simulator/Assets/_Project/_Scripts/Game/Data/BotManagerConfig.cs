@@ -14,12 +14,17 @@ namespace SSB
         public float timePenaltySeconds = 180f;
         public float hintDuration = 5f;
 
+        [Header("Camera Settings")]
+        public float xGain = 150f;
+        public float yGain = 150f;
+
         [Header("Cinematic Settings")]
         public bool playIntroCinematic = true;
         public float introDuration = 4f;
 
         [Header("UI Prefabs")]
-        public GameObject buttonPrefab;
+        public GameObject botButtonPrefab;
+        public GameObject structureButtonPrefab;
 
         [Header("Text Information")]
         [TextArea] public string wrongItemPlacementText = "Invalid Placement. Planks must connect to white zones.";

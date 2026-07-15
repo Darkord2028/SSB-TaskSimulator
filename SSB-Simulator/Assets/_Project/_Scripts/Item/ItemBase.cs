@@ -32,8 +32,10 @@ public class ItemBase : MonoBehaviour, IPickable
 
     private BotManager BotManager => GameContext.Instance != null ? GameContext.Instance.BotManager : null;
 
-    private Collider[] _colliders;
+    private Vector3 _startPosition;
+    private Quaternion _startRotation;
     private Outline[] _outlines;
+    private Collider[] _colliders;
     private Rigidbody _rb;
     private Outline _outline;
     private Collider[] _hitBots = new Collider[10];
@@ -47,8 +49,10 @@ public class ItemBase : MonoBehaviour, IPickable
     {
         _colliders = GetComponentsInChildren<Collider>();
         _rb = GetComponent<Rigidbody>();
-
         _outlines = GetComponentsInChildren<Outline>(true);
+
+        _startPosition = transform.position;
+        _startRotation = transform.rotation;
     }
 
     private void Update()
@@ -99,6 +103,28 @@ public class ItemBase : MonoBehaviour, IPickable
             _isCurrentlyOverloaded = false;
         }
     }
+
+    public virtual void ResetToStart()
+    {
+        transform.SetParent(null);
+        transform.position = _startPosition;
+        transform.rotation = _startRotation;
+
+        IsHeld = false;
+        AssignedPoint = null;
+        _botsOnItem.Clear();
+        _isCurrentlyOverloaded = false;
+
+        foreach (var col in _colliders)
+            col.enabled = true;
+
+        if (_rb != null) _rb.isKinematic = false;
+
+        SetHighlight(false);
+        OnReset();
+    }
+
+    protected virtual void OnReset() { }
 
     #endregion
 
