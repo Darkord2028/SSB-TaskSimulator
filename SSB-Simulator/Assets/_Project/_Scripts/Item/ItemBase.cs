@@ -28,7 +28,18 @@ public class ItemBase : MonoBehaviour, IPickable
     public virtual ItemType Type => itemType;
     public bool IsHeld { get; private set; }
     public ItemPlacePoint AssignedPoint { get; private set; }
-    public virtual bool CanPickUp => !IsHeld;
+    public virtual bool CanPickUp
+    {
+        get
+        {
+            if (IsHeld) return false;
+
+            if (AssignedPoint != null && AssignedPoint.IsLockedByDependent())
+                return false;
+
+            return true;
+        }
+    }
 
     private BotManager BotManager => GameContext.Instance != null ? GameContext.Instance.BotManager : null;
 

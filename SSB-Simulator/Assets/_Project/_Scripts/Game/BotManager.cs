@@ -85,11 +85,16 @@ public class BotManager : MonoBehaviour
         }
 
         CinemachineInputAxisController cinemachineInputAxisController = cinemachineCamera.GetComponent<CinemachineInputAxisController>();
-        var xController = cinemachineInputAxisController.Controllers[0];
-        var yController = cinemachineInputAxisController.Controllers[1];
+        if (cinemachineInputAxisController != null && cinemachineInputAxisController.Controllers.Count >= 2)
+        {
+            var xCtrl = cinemachineInputAxisController.Controllers[0];
+            xCtrl.Input.Gain = config.xGain;
+            cinemachineInputAxisController.Controllers[0] = xCtrl;
 
-        xController.Input.Gain = config.xGain;
-        yController.Input.Gain = config.yGain;
+            var yCtrl = cinemachineInputAxisController.Controllers[1];
+            yCtrl.Input.Gain = config.yGain;
+            cinemachineInputAxisController.Controllers[1] = yCtrl;
+        }
 
         HandleCinematic();
     }
@@ -125,8 +130,13 @@ public class BotManager : MonoBehaviour
     private IEnumerator PlayIntroSequence()
     {
         _isCinematicPlaying = true;
+        if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
+
         introCamera.gameObject.SetActive(true);
-        cinemachineCamera.gameObject.SetActive(false);
+        cinemachineCamera.gameObject.SetActive(true);
+
+        introCamera.Priority = 100;
+        cinemachineCamera.Priority = 0;
 
         CinemachineSplineDolly splineDolly = introCamera.GetComponent<CinemachineSplineDolly>();
 
@@ -140,21 +150,52 @@ public class BotManager : MonoBehaviour
                 splineDolly.CameraPosition = Mathf.SmoothStep(0f, 1f, t);
                 yield return null;
             }
+
+            splineDolly.CameraPosition = 1f;
         }
         else
         {
             yield return new WaitForSeconds(config.introDuration);
         }
 
-        EndIntroSequence();
+        if (_spawnedBots.Count > 0) SwitchToBot(0, false);
+
+        cinemachineCamera.Priority = 100;
+        if (introCamera != null) introCamera.Priority = 0;
+
+        float blendTime = 2.0f;
+        var brain = Camera.main.GetComponent<CinemachineBrain>();
+        if (brain != null)
+        {
+            blendTime = brain.DefaultBlend.Time;
+        }
+
+        yield return new WaitForSeconds(blendTime);
+
+        if (introCamera != null) introCamera.gameObject.SetActive(false);
+
+        _isCinematicPlaying = false;
+        ExecuteGameplayActivation();
     }
 
     private void EndIntroSequence()
     {
         _isCinematicPlaying = false;
-        if (introCamera != null) introCamera.gameObject.SetActive(false);
-        cinemachineCamera.gameObject.SetActive(true);
 
+        cinemachineCamera.gameObject.SetActive(true);
+        cinemachineCamera.Priority = 100;
+
+        if (introCamera != null)
+        {
+            introCamera.Priority = 0;
+            introCamera.gameObject.SetActive(false);
+        }
+
+        ExecuteGameplayActivation();
+    }
+
+    private void ExecuteGameplayActivation()
+    {
         if (_pendingRouteSelection)
         {
             _pendingRouteSelection = false;
@@ -162,7 +203,7 @@ public class BotManager : MonoBehaviour
         }
         else
         {
-            if (_spawnedBots.Count > 0) SwitchToBot(0);
+            if (_spawnedBots.Count > 0 && CurrentBotIndex == -1) SwitchToBot(0, true);
             _levelGoal.EnableTimer(true);
         }
     }
@@ -212,11 +253,6 @@ public class BotManager : MonoBehaviour
         if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
 
         _levelGoal.SelectRoute(routeIndex);
-
-        if (_currentBotIndex == -1 && _spawnedBots.Count > 0)
-        {
-            SwitchToBot(0);
-        }
     }
 
     #endregion
@@ -260,14 +296,14 @@ public class BotManager : MonoBehaviour
 
         int botIndex = index;
         Button btn = buttonInstance.GetComponent<Button>();
-        btn.onClick.AddListener(() => SwitchToBot(botIndex));
+        btn.onClick.AddListener(() => SwitchToBot(botIndex, true));
     }
 
     #endregion
 
     #region Bot Switching
 
-    public void SwitchToBot(int index)
+    public void SwitchToBot(int index, bool snapCamera = true)
     {
         if (_currentBotIndex == index) return;
 
@@ -288,7 +324,10 @@ public class BotManager : MonoBehaviour
                 orbitalFollow.VerticalAxis.Value = 20f;
             }
 
-            cinemachineCamera.PreviousStateIsValid = false;
+            if (snapCamera && cinemachineCamera != null)
+            {
+                cinemachineCamera.PreviousStateIsValid = false;
+            }
         }
     }
 
@@ -307,16 +346,12 @@ public class BotManager : MonoBehaviour
             bot.transform.position = _botSpawnPositions[index];
             bot.transform.rotation = _botSpawnRotations[index];
 
-            // FIX: Ensure the bot doesn't respawn back in the hazard zone!
             bot.ResetSafePosition();
 
             if (cc != null) cc.enabled = true;
         }
-        SwitchToBot(0);
 
-        // FIX: Force the camera to snap to the new position instantly
-        if (cinemachineCamera != null)
-            cinemachineCamera.PreviousStateIsValid = false;
+        SwitchToBot(0, true);
     }
 
     public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;

@@ -2177,6 +2177,8 @@ MonoBehaviour:
   requiredItemDropPoints:
   - {fileID: 44755249}
   - {fileID: 1696755106}
+  routeCompletionDelay: 2
+  structureRoutes: []
   allItemDropPoints:
   - {fileID: 234826721}
   - {fileID: 468708017}
@@ -2201,7 +2203,11 @@ MonoBehaviour:
   OnLevelLost:
     m_PersistentCalls:
       m_Calls: []
+  OnRouteSelectionRequired:
+    m_PersistentCalls:
+      m_Calls: []
   BotsFinished: 0
+  ActiveRouteName: None
 --- !u!1 &1450340871
 GameObject:
   m_ObjectHideFlags: 0
@@ -3327,6 +3333,14 @@ PrefabInstance:
     - target: {fileID: 4735015140321927005, guid: ba989b36f9d97e847b7bc9fbf04165fa, type: 3}
       propertyPath: m_Name
       value: IntroCamera
+      objectReference: {fileID: 0}
+    - target: {fileID: 7572094071022782456, guid: ba989b36f9d97e847b7bc9fbf04165fa, type: 3}
+      propertyPath: Priority.Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7572094071022782456, guid: ba989b36f9d97e847b7bc9fbf04165fa, type: 3}
+      propertyPath: Priority.m_Value
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7572094071022782456, guid: ba989b36f9d97e847b7bc9fbf04165fa, type: 3}
       propertyPath: Target.LookAtTarget

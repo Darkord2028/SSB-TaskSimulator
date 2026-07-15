@@ -34,6 +34,8 @@ public class ItemPlacePoint : MonoBehaviour
         }
     }
 
+    private List<ItemPlacePoint> _dependentPoints = new List<ItemPlacePoint>();
+
     public event Action OnStateChanged;
 
     private bool _isHintActive;
@@ -44,6 +46,18 @@ public class ItemPlacePoint : MonoBehaviour
         {
             _feedbackRenderer.material = _defaultMaterial;
             _feedbackRenderer.enabled = false;
+        }
+    }
+
+    private void Start()
+    {
+        if (requiredFilledPoints != null)
+        {
+            foreach (var preReq in requiredFilledPoints)
+            {
+                if (preReq != null)
+                    preReq.RegisterDependent(this);
+            }
         }
     }
 
@@ -89,6 +103,22 @@ public class ItemPlacePoint : MonoBehaviour
     {
         IsOccupied = false;
         OnStateChanged?.Invoke();
+    }
+
+    public void RegisterDependent(ItemPlacePoint dependent)
+    {
+        if (!_dependentPoints.Contains(dependent))
+            _dependentPoints.Add(dependent);
+    }
+
+    public bool IsLockedByDependent()
+    {
+        foreach (var dep in _dependentPoints)
+        {
+            if (dep != null && dep.IsOccupied)
+                return true;
+        }
+        return false;
     }
 
     private void RefreshHighlight()
