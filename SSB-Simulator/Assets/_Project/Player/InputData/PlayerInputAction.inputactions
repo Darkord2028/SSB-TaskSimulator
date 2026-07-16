@@ -20,7 +20,7 @@
                     "type": "PassThrough",
                     "id": "67acba24-50e0-4513-b094-9e201aa70491",
                     "expectedControlType": "Vector2",
-                    "processors": "",
+                    "processors": "InvertVector2(invertX=false)",
                     "interactions": "",
                     "initialStateCheck": false
                 },

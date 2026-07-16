@@ -35,13 +35,9 @@ namespace SSB
 
         [Header("Hazard & Respawn")]
         [SerializeField] private LayerMask hazardMask;
+        [SerializeField] private LayerMask checkpointMask;
         [SerializeField] private float hazardPanelShowTime = 1.0f;
-        [SerializeField] private float requiredSafeTime = 1.0f;
         [SerializeField] private float respawnHeightOffset = 1.0f;
-
-        [Header("Physics Push")]
-        [SerializeField] private float pushForce = 50f;
-        [SerializeField] private float playerWeight = 700f;
 
         [Header("References")]
         [SerializeField] private Transform cameraReference;
@@ -133,7 +129,13 @@ namespace SSB
         private void OnTriggerEnter(Collider other)
         {
             if (((1 << other.gameObject.layer) & hazardMask) != 0)
+            {
                 RespawnAtSafePosition();
+            }
+            else if (((1 << other.gameObject.layer) & checkpointMask) != 0)
+            {
+                lastSafePosition = transform.position;
+            }
         }
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
@@ -143,25 +145,9 @@ namespace SSB
                 RespawnAtSafePosition();
                 return;
             }
-
-            Rigidbody hitRb = hit.collider.attachedRigidbody;
-            if (hitRb == null || hitRb.isKinematic) return;
-
-            if (hit.moveDirection.y < -0.3f)
+            else if (((1 << hit.gameObject.layer) & checkpointMask) != 0)
             {
-                hitRb.AddForceAtPosition(Vector3.down * playerWeight, hit.point, ForceMode.Force);
-
-                if (hitRb.linearVelocity.magnitude > 5f)
-                    hitRb.linearVelocity = hitRb.linearVelocity.normalized * 5f;
-
-                if (hitRb.angularVelocity.magnitude > 3f)
-                    hitRb.angularVelocity = hitRb.angularVelocity.normalized * 3f;
-            }
-            else
-            {
-                Vector3 pushDir = hit.moveDirection;
-                pushDir.y = 0f;
-                hitRb.AddForceAtPosition(pushDir * pushForce * Time.deltaTime, hit.point, ForceMode.Force);
+                lastSafePosition = transform.position;
             }
         }
 
@@ -184,7 +170,7 @@ namespace SSB
             if (isGrounded && isJumping)
                 isJumping = false;
 
-            UpdateSafePosition(deltaTime);
+            // REMOVED: UpdateSafePosition(deltaTime); 
             UpdateGravity(deltaTime);
 
             if (IsPossessed)
@@ -323,25 +309,6 @@ namespace SSB
 
         #region Hazard & Respawn
 
-        private void UpdateSafePosition(float deltaTime)
-        {
-            bool isOnSafeGround = CheckGrounded() && !CheckIfStandingOnItem();
-
-            if (isOnSafeGround && !isJumping)
-            {
-                safeGroundedTimer += deltaTime;
-                if (safeGroundedTimer >= requiredSafeTime)
-                {
-                    lastSafePosition = transform.position;
-                    safeGroundedTimer = requiredSafeTime;
-                }
-            }
-            else
-            {
-                safeGroundedTimer = 0f;
-            }
-        }
-
         private void RespawnAtSafePosition()
         {
             _hazardPanelTimer.Start(hazardPanelShowTime);
@@ -353,7 +320,6 @@ namespace SSB
 
             verticalVelocity = 0f;
             currentMovementVelocity = Vector3.zero;
-            safeGroundedTimer = 0f;
         }
 
         public void ResetSafePosition()

@@ -34,6 +34,8 @@ public class ItemBase : MonoBehaviour, IPickable
         {
             if (IsHeld) return false;
 
+            if (_botsOnItem.Count > 0) return false;
+
             if (AssignedPoint != null && AssignedPoint.IsLockedByDependent())
                 return false;
 
@@ -68,7 +70,7 @@ public class ItemBase : MonoBehaviour, IPickable
 
     private void Update()
     {
-        if (!IsHeld && AssignedPoint != null)
+        if (!IsHeld)
             DetectBotsStandingOnItem();
 
         _overloadPanelTimer.Tick(Time.deltaTime);

@@ -74,7 +74,10 @@ public class PlayerItemHandler : MonoBehaviour
 
         if (!HasItem)
         {
-            UpdatePickupTarget();
+            if (_botController.IsPossessed)
+            {
+                UpdatePickupTarget();
+            }
 
             if (_currentTargetPlayer?.PassOutline != null)
             {
@@ -91,8 +94,11 @@ public class PlayerItemHandler : MonoBehaviour
         }
         else
         {
-            UpdatePlacePointTarget();
-            UpdatePassTarget();
+            if (_botController.IsPossessed)
+            {
+                UpdatePlacePointTarget();
+                UpdatePassTarget();
+            }
 
             if (_currentTargetItem != null)
             {

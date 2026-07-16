@@ -3647,6 +3647,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8451796012926282275, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8480558362615799881, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
       propertyPath: m_Name
       value: Rope_End
@@ -3663,7 +3667,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
 --- !u!23 &1608847265 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 4117020824144190365, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
+  m_CorrespondingSourceObject: {fileID: 8127992446439220476, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
   m_PrefabInstance: {fileID: 1608847263}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1608847266 stripped

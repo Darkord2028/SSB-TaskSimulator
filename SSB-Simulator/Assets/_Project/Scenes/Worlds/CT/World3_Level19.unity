@@ -3117,7 +3117,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7438943611602107667, guid: 41bf70051d8ddd747bbbbd69316d5f25, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -0.42
       objectReference: {fileID: 0}
     - target: {fileID: 7438943611602107667, guid: 41bf70051d8ddd747bbbbd69316d5f25, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3903,6 +3903,8 @@ MonoBehaviour:
   - {fileID: 561124666}
   - {fileID: 979376982}
   - {fileID: 753455033}
+  routeCompletionDelay: 2
+  structureRoutes: []
   allItemDropPoints:
   - {fileID: 1737812963}
   - {fileID: 1587038145}
@@ -3923,7 +3925,11 @@ MonoBehaviour:
   OnLevelLost:
     m_PersistentCalls:
       m_Calls: []
+  OnRouteSelectionRequired:
+    m_PersistentCalls:
+      m_Calls: []
   BotsFinished: 0
+  ActiveRouteName: None
 --- !u!1 &1450340871
 GameObject:
   m_ObjectHideFlags: 0

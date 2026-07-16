@@ -3146,6 +3146,8 @@ MonoBehaviour:
   - {fileID: 1696755106}
   - {fileID: 2020490213}
   - {fileID: 561124666}
+  routeCompletionDelay: 2
+  structureRoutes: []
   allItemDropPoints:
   - {fileID: 1587038145}
   - {fileID: 1360795455}
@@ -3163,7 +3165,11 @@ MonoBehaviour:
   OnLevelLost:
     m_PersistentCalls:
       m_Calls: []
+  OnRouteSelectionRequired:
+    m_PersistentCalls:
+      m_Calls: []
   BotsFinished: 0
+  ActiveRouteName: None
 --- !u!1 &1450340871
 GameObject:
   m_ObjectHideFlags: 0
@@ -4337,6 +4343,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8451796012926282275, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8480558362615799881, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
       propertyPath: m_Name
       value: Rope_End
@@ -4364,7 +4374,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemPlacePoint
 --- !u!23 &2020490214 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 4117020824144190365, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
+  m_CorrespondingSourceObject: {fileID: 8127992446439220476, guid: 9fb6da35dfd19c74284d7b9f8235edc5, type: 3}
   m_PrefabInstance: {fileID: 2020490211}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2069284626

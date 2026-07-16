@@ -18,8 +18,12 @@ public class ItemPlacePoint : MonoBehaviour
     [SerializeField] private Material _highlightMaterial;
     [SerializeField] private Material _hintMaterial;
 
+    [Header("Ropes")]
+    [SerializeField] private RopeType _ropeType;
+
     public bool IsOccupied { get; private set; }
     public ItemType ItemType => RequiredType;
+    public RopeType RopeType => _ropeType;
     public bool IsCorrectPlacement => isCorrectPlacement;
     public bool IsEndGoal => isEndGoal;
 

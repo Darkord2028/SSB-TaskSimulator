@@ -77,7 +77,9 @@ public class BotManager : MonoBehaviour
         SpawnBots();
 
         if (infoCanvas != null) infoCanvas.gameObject.SetActive(true);
-        if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
+
+        // FIX 1: We removed "routeSelectionPanel.SetActive(false);" from here!
+        // We now let LevelGoal strictly dictate if it should be open or closed on Start.
 
         if (rulesPanelButton != null)
         {
@@ -95,8 +97,6 @@ public class BotManager : MonoBehaviour
             yCtrl.Input.Gain = config.yGain;
             cinemachineInputAxisController.Controllers[1] = yCtrl;
         }
-
-        HandleCinematic();
     }
 
     private void Update()
@@ -130,7 +130,12 @@ public class BotManager : MonoBehaviour
     private IEnumerator PlayIntroSequence()
     {
         _isCinematicPlaying = true;
-        if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
+
+        if (routeSelectionPanel != null && routeSelectionPanel.activeSelf)
+        {
+            _pendingRouteSelection = true;
+            routeSelectionPanel.SetActive(false);
+        }
 
         introCamera.gameObject.SetActive(true);
         cinemachineCamera.gameObject.SetActive(true);
@@ -253,6 +258,11 @@ public class BotManager : MonoBehaviour
         if (routeSelectionPanel != null) routeSelectionPanel.SetActive(false);
 
         _levelGoal.SelectRoute(routeIndex);
+
+        if (_currentBotIndex == -1 && _spawnedBots.Count > 0)
+        {
+            SwitchToBot(0);
+        }
     }
 
     #endregion
