@@ -78,9 +78,6 @@ public class BotManager : MonoBehaviour
 
         if (infoCanvas != null) infoCanvas.gameObject.SetActive(true);
 
-        // FIX 1: We removed "routeSelectionPanel.SetActive(false);" from here!
-        // We now let LevelGoal strictly dictate if it should be open or closed on Start.
-
         if (rulesPanelButton != null)
         {
             rulesPanelButton.onClick.AddListener(HandleCinematic);
@@ -271,7 +268,18 @@ public class BotManager : MonoBehaviour
 
     protected virtual BotController SpawnBot(Vector3 position, Quaternion rotation, int index)
     {
-        GameObject botInstance = Instantiate(config.botPrefab, position, rotation, botContainer);
+        GameObject botPrefab = config.botMalePrefab;
+
+        if (GameContext.Instance.IsMale)
+        {
+            botPrefab = config.botMalePrefab;
+        }
+        else
+        {
+            botPrefab = config.botFemalePrefab;
+        }
+
+        GameObject botInstance = Instantiate(botPrefab, position, rotation, botContainer);
         botInstance.name = $"Bot_{index + 1}";
         return botInstance.GetComponent<BotController>();
     }

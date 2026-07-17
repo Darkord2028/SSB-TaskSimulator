@@ -2142,7 +2142,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1313150452555295883, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: isCorrectPlacement
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1313150452555295883, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: requiredFilledPoints.Array.size

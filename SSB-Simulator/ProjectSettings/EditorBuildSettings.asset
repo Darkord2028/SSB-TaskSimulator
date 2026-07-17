@@ -180,6 +180,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/HGT/World2_Level26.unity
     guid: 5270c6eb521833d4595dc63332559e9a
   - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level27.unity
+    guid: 9df1299ec84582440bbe480c06d95ce2
+  - enabled: 1
     path: Assets/_Project/Scenes/Worlds/CT/World3_Level1.unity
     guid: 9677d1f5887daf34dbe7d9042b819c84
   - enabled: 1

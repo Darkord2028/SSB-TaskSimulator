@@ -6,7 +6,8 @@ namespace SSB
     public class BotManagerConfig : ScriptableObject
     {
         [Header("Bot Settings")]
-        public GameObject botPrefab;
+        public GameObject botMalePrefab;
+        public GameObject botFemalePrefab;
         public int defaultBotCount = 3;
         public float botSpawnSpace = 2f;
 

@@ -11,11 +11,13 @@ namespace SSB
         [SerializeField] private HintSystem hintSystem;
         [SerializeField] private SceneLoader sceneLoader;
         [SerializeField] private Camera bootCamera;
+        [SerializeField] private bool isMale;
 
         public BotManager BotManager => botManager;
         public LevelGoal LevelGoal => levelGoal;
         public HintSystem HintSystem => hintSystem;
         public SceneLoader SceneLoader => sceneLoader;
+        public bool IsMale => isMale;
 
         private void Awake()
         {
@@ -52,6 +54,11 @@ namespace SSB
             botManager = null;
             levelGoal = null;
             hintSystem = null;
+        }
+
+        public void SelectedMale(bool value)
+        {
+            isMale = value;
         }
 
         private void OnDestroy()
