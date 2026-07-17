@@ -144,6 +144,42 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/HGT/World2_Level14.unity
     guid: 0cc5279041660344690117776eb79fa3
   - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level15.unity
+    guid: 32c02a2014fd14f46b7041c7ae581a37
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level16.unity
+    guid: 06479b3b70e7b274f88852ddd73f108a
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level17.unity
+    guid: 0de6985deffe52d41a067c16243470c5
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level18.unity
+    guid: c1a955b4aca897942944303a478e4996
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level19.unity
+    guid: 85762162021f8d44bbb520cae15bba0a
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level20.unity
+    guid: 4971f485a2bfbc14fb61787982d0cd6b
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level21.unity
+    guid: dd6deaee514b542499de40e44da280a3
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level22.unity
+    guid: ea2b9a7388989f64388130c76c947b17
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level23.unity
+    guid: 62096a04878c60340bbee7c785c7ffc1
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level24.unity
+    guid: 4e9eba26d76ad5840bf23f45ea4c13b8
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level25.unity
+    guid: d3455641244736f41a0a43e38f9bacb5
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level26.unity
+    guid: 5270c6eb521833d4595dc63332559e9a
+  - enabled: 1
     path: Assets/_Project/Scenes/Worlds/CT/World3_Level1.unity
     guid: 9677d1f5887daf34dbe7d9042b819c84
   - enabled: 1

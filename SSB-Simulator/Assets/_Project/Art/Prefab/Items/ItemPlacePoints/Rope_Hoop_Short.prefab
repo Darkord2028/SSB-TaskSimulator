@@ -30,7 +30,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1992503756934073848, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2334107342291636597, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_Layer
@@ -102,7 +102,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8622914304188533469, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8976845666822002742, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_Layer
@@ -127,9 +127,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 8682298199173224462}
   m_SourcePrefab: {fileID: 100100000, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
---- !u!23 &3405716268095850130 stripped
+--- !u!23 &7642437428595436428 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 4727541543747791439, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+  m_CorrespondingSourceObject: {fileID: 348876430525253457, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
   m_PrefabInstance: {fileID: 7987152743756360925}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &8451796012926282275 stripped
@@ -176,7 +176,7 @@ MonoBehaviour:
   isCorrectPlacement: 1
   isEndGoal: 0
   requiredFilledPoints: []
-  _feedbackRenderer: {fileID: 3405716268095850130}
+  _feedbackRenderer: {fileID: 7642437428595436428}
   _defaultMaterial: {fileID: 2100000, guid: d71f5a990ad6e4048ac925e5ecac76fd, type: 2}
   _highlightMaterial: {fileID: 2100000, guid: 680eab67ff8d5d541a44adfdae38c6db, type: 2}
   _hintMaterial: {fileID: 2100000, guid: bb1db0d9e8453af45852f2c0befbd881, type: 2}
