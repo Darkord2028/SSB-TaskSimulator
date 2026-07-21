@@ -2508,7 +2508,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1313150452555295883, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: isCorrectPlacement
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1313150452555295883, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: requiredFilledPoints.Array.size
@@ -3217,6 +3217,8 @@ MonoBehaviour:
   - {fileID: 1696755106}
   - {fileID: 803900248}
   - {fileID: 1554879112}
+  routeCompletionDelay: 2
+  structureRoutes: []
   allItemDropPoints:
   - {fileID: 1262569782}
   - {fileID: 2048369853}
@@ -3233,7 +3235,11 @@ MonoBehaviour:
   OnLevelLost:
     m_PersistentCalls:
       m_Calls: []
+  OnRouteSelectionRequired:
+    m_PersistentCalls:
+      m_Calls: []
   BotsFinished: 0
+  ActiveRouteName: None
 --- !u!1 &1450340871
 GameObject:
   m_ObjectHideFlags: 0

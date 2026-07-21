@@ -314,13 +314,21 @@ namespace SSB
         public List<ItemPlacePoint> GetUnsolvedPoints()
         {
             List<ItemPlacePoint> points = new List<ItemPlacePoint>();
-            foreach (ItemPlacePoint itemPoint in allItemDropPoints)
+
+            foreach (ItemPlacePoint point in allItemDropPoints)
             {
-                if (itemPoint.IsCorrectPlacement && !itemPoint.IsOccupied)
+                if (point == null || !point.gameObject.activeInHierarchy) continue;
+
+                if (point.IsCorrectPlacement && !point.IsOccupied && !point.IsEndGoal && !point.IsSolved)
                 {
-                    points.Add(itemPoint);
+                    List<ItemPlacePoint> preReq = point.RequiredFilledPoints;
+
+                    foreach (ItemPlacePoint pre in preReq) { points.Add(pre); }
+                    points.Add(point);
+                    return points;
                 }
             }
+
             return points;
         }
 

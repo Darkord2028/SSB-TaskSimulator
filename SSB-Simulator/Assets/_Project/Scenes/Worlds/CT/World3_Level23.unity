@@ -1142,7 +1142,7 @@ PrefabInstance:
       objectReference: {fileID: 1121880506}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_1
+      value: Plank_Dest_3
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2233,7 +2233,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_2
+      value: Plank_Dest_1
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2765,10 +2765,12 @@ MonoBehaviour:
   - {fileID: 44755249}
   - {fileID: 1696755106}
   - {fileID: 1554879112}
+  routeCompletionDelay: 2
+  structureRoutes: []
   allItemDropPoints:
-  - {fileID: 461269399}
   - {fileID: 1262569782}
   - {fileID: 2048369853}
+  - {fileID: 461269399}
   - {fileID: 1121880506}
   - {fileID: 44755249}
   - {fileID: 1696755106}
@@ -2779,7 +2781,11 @@ MonoBehaviour:
   OnLevelLost:
     m_PersistentCalls:
       m_Calls: []
+  OnRouteSelectionRequired:
+    m_PersistentCalls:
+      m_Calls: []
   BotsFinished: 0
+  ActiveRouteName: None
 --- !u!1 &1450340871
 GameObject:
   m_ObjectHideFlags: 0
@@ -3644,9 +3650,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 461269398}
   - {fileID: 1262569781}
   - {fileID: 2048369852}
+  - {fileID: 461269398}
   - {fileID: 1121880505}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -3816,7 +3822,7 @@ PrefabInstance:
       objectReference: {fileID: 1121880506}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_3
+      value: Plank_Dest_2
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x

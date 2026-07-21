@@ -333,6 +333,7 @@ public class BotManager : MonoBehaviour
         if (_spawnedBots.TryGetValue(index, out BotController activeBot))
         {
             activeBot.IsPossessed = true;
+            activeBot.RefreshUI();
             cinemachineCamera.Target.TrackingTarget = activeBot.transform;
 
             CinemachineOrbitalFollow orbitalFollow = cinemachineCamera.GetComponent<CinemachineOrbitalFollow>();
@@ -375,6 +376,12 @@ public class BotManager : MonoBehaviour
     public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;
     public void SetPickupItemText(string text) => pickUpItemButtonText.text = text;
     public void TogglePassItemButton(bool enable) => passItemButton.gameObject.SetActive(enable);
+
+    public void SetDropButtonText(string text)
+    {
+        if (pickUpItemButtonText != null)
+            pickUpItemButtonText.text = text;
+    }
 
     #endregion
 

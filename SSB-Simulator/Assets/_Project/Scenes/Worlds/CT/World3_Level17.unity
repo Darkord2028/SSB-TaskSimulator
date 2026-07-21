@@ -145,7 +145,7 @@ PrefabInstance:
       objectReference: {fileID: 1722336566}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_5
+      value: Plank_Dest_3
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2768,7 +2768,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_3
+      value: Plank_Dest_5
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2981,7 +2981,7 @@ PrefabInstance:
       objectReference: {fileID: 600582735}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_4
+      value: Plank_Dest_1
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3539,11 +3539,11 @@ MonoBehaviour:
   routeCompletionDelay: 2
   structureRoutes: []
   allItemDropPoints:
+  - {fileID: 1360795455}
   - {fileID: 1737812963}
+  - {fileID: 34473199}
   - {fileID: 1587038145}
   - {fileID: 1309602993}
-  - {fileID: 1360795455}
-  - {fileID: 34473199}
   - {fileID: 1722336566}
   - {fileID: 600582735}
   - {fileID: 44755249}
@@ -3835,7 +3835,7 @@ PrefabInstance:
       objectReference: {fileID: 1722336566}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_2
+      value: Plank_Dest_4
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4475,7 +4475,7 @@ PrefabInstance:
       objectReference: {fileID: 1722336566}
     - target: {fileID: 4899418976075090513, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_Name
-      value: Plank_Dest_1
+      value: Plank_Dest_2
       objectReference: {fileID: 0}
     - target: {fileID: 7435246122010552975, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4679,11 +4679,11 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1360795454}
   - {fileID: 1737812962}
+  - {fileID: 34473198}
   - {fileID: 1587038144}
   - {fileID: 1309602992}
-  - {fileID: 1360795454}
-  - {fileID: 34473198}
   - {fileID: 1722336565}
   - {fileID: 600582734}
   m_Father: {fileID: 0}

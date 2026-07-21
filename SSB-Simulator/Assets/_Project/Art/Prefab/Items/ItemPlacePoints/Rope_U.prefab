@@ -36,6 +36,54 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2938987618836399908, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2938987618836399908, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2938987618836399908, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.r
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3457467313540423490, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3457467313540423490, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3457467313540423490, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.r
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5512325080628569223, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5512325080628569223, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5512325080628569223, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.r
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5580234898369233419, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5580234898369233419, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5580234898369233419, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.r
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5749011285068953405, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_Layer
       value: 8
@@ -43,6 +91,18 @@ PrefabInstance:
     - target: {fileID: 5749011285068953405, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5991101086235840506, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5991101086235840506, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5991101086235840506, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.r
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6305085981802468323, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_LocalPosition.x
@@ -92,6 +152,18 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 8944211652371889711, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8944211652371889711, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.g
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8944211652371889711, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
+      propertyPath: outlineColor.r
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8976845666822002742, guid: 398d294b504e3a14e8156dfa25b0c313, type: 3}
       propertyPath: m_Layer
       value: 8
@@ -138,7 +210,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
-  outlineColor: {r: 1, g: 0.7842044, b: 0.1415093, a: 1}
+  outlineColor: {r: 0, g: 0, b: 0, a: 1}
   outlineWidth: 8
   precomputeOutline: 0
   bakeKeys: []

@@ -39,6 +39,9 @@ public class PlayerItemHandler : MonoBehaviour
     public event Action<ItemBase> OnItemPickedUp;
     public event Action<ItemBase> OnItemPlaced;
 
+    public event Action<bool> OnPlaceTargetChanged;
+    public bool HasPlaceTarget => _currentTargetPlacePoint != null;
+
     public event Action<BotController> OnPassTargetFound;
     public event Action<BotController> OnPassTargetLost;
 
@@ -152,12 +155,17 @@ public class PlayerItemHandler : MonoBehaviour
         if (bestItem != _currentTargetItem)
         {
             if (_currentTargetItem != null)
+            {
                 SetOutline(_currentTargetItem, false);
+            }
 
             _currentTargetItem = bestItem;
 
             if (_currentTargetItem != null)
+            {
                 SetOutline(_currentTargetItem, true);
+                
+            }
         }
     }
 
@@ -202,7 +210,14 @@ public class PlayerItemHandler : MonoBehaviour
             _currentTargetPlacePoint = bestPoint;
 
             if (_currentTargetPlacePoint != null)
+            {
                 _currentTargetPlacePoint.SetHighlight(true);
+                OnPlaceTargetChanged?.Invoke(true);
+            }
+            else
+            {
+                OnPlaceTargetChanged?.Invoke(false);
+            }
         }
     }
 
@@ -289,6 +304,7 @@ public class PlayerItemHandler : MonoBehaviour
             _currentTargetPlacePoint.Occupy();
             _currentTargetPlacePoint.SetHighlight(false);
             _currentTargetPlacePoint = null;
+            OnPlaceTargetChanged?.Invoke(false);
 
             placedItem.OnPlaced(pointToAssign);
 
@@ -412,6 +428,7 @@ public class PlayerItemHandler : MonoBehaviour
         _pendingReturnItem = null;
         _currentTargetItem = null;
         _currentTargetPlacePoint = null;
+        OnPlaceTargetChanged?.Invoke(false);
     }
 
     #endregion

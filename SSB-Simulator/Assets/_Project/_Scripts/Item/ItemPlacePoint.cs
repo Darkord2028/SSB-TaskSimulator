@@ -24,8 +24,10 @@ public class ItemPlacePoint : MonoBehaviour
     public bool IsOccupied { get; private set; }
     public ItemType ItemType => RequiredType;
     public RopeType RopeType => _ropeType;
+    public List<ItemPlacePoint> RequiredFilledPoints => requiredFilledPoints;
     public bool IsCorrectPlacement => isCorrectPlacement;
     public bool IsEndGoal => isEndGoal;
+    public bool IsSolved => isSolved;
 
     public bool PrerequisitesMet
     {
@@ -42,10 +44,14 @@ public class ItemPlacePoint : MonoBehaviour
 
     public event Action OnStateChanged;
 
+    private Outline _outline;
+
+    private bool isSolved;
     private bool _isHintActive;
 
     private void Awake()
     {
+        _outline = GetComponentInChildren<Outline>();
         if (_feedbackRenderer != null)
         {
             _feedbackRenderer.material = _defaultMaterial;
@@ -93,13 +99,18 @@ public class ItemPlacePoint : MonoBehaviour
         _isHintActive = active;
         _feedbackRenderer.enabled = active;
         _feedbackRenderer.material = active ? _hintMaterial : _defaultMaterial;
+        _outline.enabled = active;
     }
 
     public void Occupy()
     {
         IsOccupied = true;
         _isHintActive = false;
+
         if (_feedbackRenderer != null) _feedbackRenderer.enabled = false;
+
+        if (RequiredType == ItemType.Plank) isSolved = true;
+
         OnStateChanged?.Invoke();
     }
 

@@ -94,6 +94,8 @@ namespace SSB
             itemHandler.OnItemPickedUp += HandleItemPickedUp;
             itemHandler.OnItemPlaced += HandleItemPlaced;
 
+            itemHandler.OnPlaceTargetChanged += HandlePlaceTargetChanged;
+
             itemHandler.OnPassTargetFound += HandlePassTargetFound;
             itemHandler.OnPassTargetLost += HandlePassTargetLost;
         }
@@ -102,6 +104,8 @@ namespace SSB
         {
             itemHandler.OnItemPickedUp -= HandleItemPickedUp;
             itemHandler.OnItemPlaced -= HandleItemPlaced;
+
+            itemHandler.OnPlaceTargetChanged -= HandlePlaceTargetChanged;
 
             itemHandler.OnPassTargetFound -= HandlePassTargetFound;
             itemHandler.OnPassTargetLost -= HandlePassTargetLost;
@@ -169,8 +173,7 @@ namespace SSB
 
             if (isGrounded && isJumping)
                 isJumping = false;
-
-            // REMOVED: UpdateSafePosition(deltaTime); 
+ 
             UpdateGravity(deltaTime);
 
             if (IsPossessed)
@@ -340,12 +343,28 @@ namespace SSB
 
         private void HandleItemPickedUp(ItemBase item)
         {
-            _botManager?.SetPickupItemText("Drop");
+            if (!IsPossessed) return;
+
+            if (itemHandler.HasPlaceTarget)
+                _botManager?.SetDropButtonText("Place Item");
+            else
+                _botManager?.SetDropButtonText("Drop Item");
         }
 
         private void HandleItemPlaced(ItemBase item)
         {
+            if (!IsPossessed) return;
             _botManager?.SetPickupItemText("Pick Up");
+        }
+
+        private void HandlePlaceTargetChanged(bool hasTarget)
+        {
+            if (!IsPossessed) return;
+
+            if (hasTarget)
+                _botManager?.SetDropButtonText("Place Item");
+            else if (itemHandler.HasItem)
+                _botManager?.SetDropButtonText("Drop Item");
         }
 
         private void HandlePassTargetFound(BotController target)
@@ -427,6 +446,21 @@ namespace SSB
         public void SetBotManager(BotManager botManager) => _botManager = botManager;
         public void SetChestNumber(int number) => chestNumberText.text = number.ToString();
         public BotManager GetBotManager() => _botManager;
+
+        public void RefreshUI()
+        {
+            if (itemHandler.HasItem)
+            {
+                if (itemHandler.HasPlaceTarget)
+                    _botManager?.SetDropButtonText("Place Item");
+                else
+                    _botManager?.SetDropButtonText("Drop Item");
+            }
+            else
+            {
+                _botManager?.SetPickupItemText("Pick Up");
+            }
+        }
 
         #endregion
 
