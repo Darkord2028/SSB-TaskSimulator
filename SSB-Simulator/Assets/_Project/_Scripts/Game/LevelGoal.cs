@@ -311,6 +311,14 @@ namespace SSB
             }
         }
 
+        public void SetLevelReporterToItem(LevelResultReporter levelReporter)
+        {
+            foreach (ItemPlacePoint point in allItemDropPoints)
+            {
+                point.SetLevelReporter(levelReporter);
+            }
+        }
+
         public List<ItemPlacePoint> GetUnsolvedPoints()
         {
             List<ItemPlacePoint> points = new List<ItemPlacePoint>();

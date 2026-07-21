@@ -2900,6 +2900,8 @@ MonoBehaviour:
   requiredItemDropPoints:
   - {fileID: 44755249}
   - {fileID: 1696755106}
+  routeCompletionDelay: 2
+  structureRoutes: []
   allItemDropPoints:
   - {fileID: 1737812963}
   - {fileID: 1309602993}
@@ -2913,7 +2915,11 @@ MonoBehaviour:
   OnLevelLost:
     m_PersistentCalls:
       m_Calls: []
+  OnRouteSelectionRequired:
+    m_PersistentCalls:
+      m_Calls: []
   BotsFinished: 0
+  ActiveRouteName: None
 --- !u!1 &1450340871
 GameObject:
   m_ObjectHideFlags: 0

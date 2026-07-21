@@ -4794,6 +4794,10 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
+    - target: {fileID: 2861215214091937851, guid: 411de064e39785b43a424a49ef2487c0, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3285528544068540966, guid: 411de064e39785b43a424a49ef2487c0, type: 3}
       propertyPath: m_Enabled
       value: 0

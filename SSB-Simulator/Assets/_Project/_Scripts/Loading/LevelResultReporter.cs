@@ -120,5 +120,7 @@ namespace SSB
         {
             GameContext.Instance.SceneLoader.LoadLevel(world, level);
         }
+
+        public int GetLevel() { return level; }
     }
 }

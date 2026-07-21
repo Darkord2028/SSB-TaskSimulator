@@ -32,6 +32,7 @@ public class BotManager : MonoBehaviour
     [SerializeField] private LevelGoal _levelGoal;
 
     private HintSystem hintSystem;
+    private LevelResultReporter levelResultReporter;
 
     public int CurrentBotIndex => _currentBotIndex;
     public int BotCount => config.defaultBotCount;
@@ -64,6 +65,7 @@ public class BotManager : MonoBehaviour
     private void Awake()
     {
         hintSystem = GetComponent<HintSystem>();
+        levelResultReporter = GetComponent<LevelResultReporter>();
     }
 
     private void Start()
@@ -72,6 +74,9 @@ public class BotManager : MonoBehaviour
 
         hintSystem.SetTimePenalty(config.timePenaltySeconds);
         hintSystem.SetHintDuration(config.hintDuration);
+
+        _levelGoal.SetLevelReporterToItem(levelResultReporter);
+        _levelGoal.EnableTimer(false);
 
         GameContext.Instance.RegisterLevel(this, _levelGoal, hintSystem);
         SpawnBots();

@@ -1,3 +1,4 @@
+using SSB;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -17,6 +18,7 @@ public class ItemPlacePoint : MonoBehaviour
     [SerializeField] private Material _defaultMaterial;
     [SerializeField] private Material _highlightMaterial;
     [SerializeField] private Material _hintMaterial;
+    [SerializeField] private Material _endMaterial;
 
     [Header("Ropes")]
     [SerializeField] private RopeType _ropeType;
@@ -45,6 +47,7 @@ public class ItemPlacePoint : MonoBehaviour
     public event Action OnStateChanged;
 
     private Outline _outline;
+    private LevelResultReporter _levelReporter;
 
     private bool isSolved;
     private bool _isHintActive;
@@ -69,6 +72,11 @@ public class ItemPlacePoint : MonoBehaviour
                     preReq.RegisterDependent(this);
             }
         }
+
+        if (isEndGoal)
+        {
+            _feedbackRenderer.material = _endMaterial;
+        }
     }
 
     private void OnEnable()
@@ -89,6 +97,7 @@ public class ItemPlacePoint : MonoBehaviour
     {
         if (_feedbackRenderer == null || IsOccupied || _isHintActive) return;
         if (isHighlighted && !PrerequisitesMet) return;
+        if (_levelReporter.GetLevel() > 5) return;
         _feedbackRenderer.enabled = isHighlighted;
         _feedbackRenderer.material = isHighlighted ? _highlightMaterial : _defaultMaterial;
     }
@@ -136,12 +145,24 @@ public class ItemPlacePoint : MonoBehaviour
         return false;
     }
 
+    public void SetLevelReporter(LevelResultReporter levelReporter)
+    {
+        _levelReporter = levelReporter;
+    }
+
     private void RefreshHighlight()
     {
         if (_feedbackRenderer == null || IsOccupied) return;
         if (_feedbackRenderer.enabled)
         {
-            _feedbackRenderer.material = _defaultMaterial;
+            if (isEndGoal)
+            {
+                _feedbackRenderer.material = _endMaterial;
+            }
+            else
+            {
+                _feedbackRenderer.material = _defaultMaterial;
+            }
         }
     }
 }

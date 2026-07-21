@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edd50f94547fe1f478a06b03156a8cdb, type: 3}
   m_Name: FGT_Config
   m_EditorClassIdentifier: Assembly-CSharp::SSB.BotManagerConfig
-  botMalePrefab: {fileID: 6185881657653027178, guid: a9fc027719817e24e815e7e660085787, type: 3}
-  botFemalePrefab: {fileID: 6185881657653027178, guid: 0dd12e017a04b4948a228235e4b16142, type: 3}
+  botMalePrefab: {fileID: 692047902290011232, guid: d3975b5cb949dd54181e229ac302f69f, type: 3}
+  botFemalePrefab: {fileID: 3418933136803138585, guid: 5f3699dab6c4fe44fa512ed42ecf49c1, type: 3}
   defaultBotCount: 5
   botSpawnSpace: 2
   timePenaltySeconds: 180
