@@ -183,6 +183,15 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/HGT/World2_Level27.unity
     guid: 9df1299ec84582440bbe480c06d95ce2
   - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level28.unity
+    guid: 5260d8474b5c14e4a802a3eea3364cb7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level29.unity
+    guid: 2aabfcc698ead2a448cc1162467e14ed
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/HGT/World2_Level30.unity
+    guid: 4fc928db524ec144e8fd9f4fdcff2482
+  - enabled: 1
     path: Assets/_Project/Scenes/Worlds/CT/World3_Level1.unity
     guid: 9677d1f5887daf34dbe7d9042b819c84
   - enabled: 1
@@ -258,6 +267,12 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Worlds/CT/World3_Level25.unity
     guid: 8770130f136c1fc44b36ce1d11a366f8
   - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level26.unity
+    guid: fef1fbe28da15414097b9a6a344afb3d
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/CT/World3_Level27.unity
+    guid: 01735370a2327c54784a5945ec9d28ad
+  - enabled: 1
     path: Assets/_Project/Scenes/Worlds/FGT/World4_Level1.unity
     guid: 7acd366215b74fc48a975cabef55c099
   - enabled: 1
@@ -281,6 +296,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/FGT/World4_Level8.unity
     guid: 316df001cbfd1204db86efed5b1cbbaa
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/FGT/World4_Level9.unity
+    guid: d9baa2baab9dd454e8f13fb29efa84a8
+  - enabled: 1
+    path: Assets/_Project/Scenes/Worlds/FGT/World4_Level10.unity
+    guid: 31902f784280a254093260a091e0df23
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
