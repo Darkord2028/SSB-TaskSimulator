@@ -3732,6 +3732,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1795272557}
     m_Modifications:
+    - target: {fileID: 590184134082681841, guid: 41bf70051d8ddd747bbbbd69316d5f25, type: 3}
+      propertyPath: isCorrectPlacement
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4795895461889611003, guid: 41bf70051d8ddd747bbbbd69316d5f25, type: 3}
       propertyPath: m_Name
       value: Long_Balli_Dest_1

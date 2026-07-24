@@ -5229,7 +5229,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4753942822948385417, guid: 45a08efa50edd3a45823cf5dd2f67464, type: 3}
       propertyPath: level
-      value: 27
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 4753942822948385417, guid: 45a08efa50edd3a45823cf5dd2f67464, type: 3}
       propertyPath: world

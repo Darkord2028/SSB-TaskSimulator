@@ -2015,6 +2015,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Small_Balli_1
       objectReference: {fileID: 0}
+    - target: {fileID: 8459838715152517573, guid: 765536a96afc4eb42879e2cb202132c1, type: 3}
+      propertyPath: isCorrectPlacement
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

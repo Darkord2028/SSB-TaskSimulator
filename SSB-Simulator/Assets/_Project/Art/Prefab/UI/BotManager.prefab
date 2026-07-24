@@ -2223,6 +2223,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -0.000116084935
       objectReference: {fileID: 0}
+    - target: {fileID: 3085041823376900627, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -2056210662512102409, guid: 7f9865cf6ac20f7468e13d5a5daff8ef, type: 3}
     - target: {fileID: 3145570752728816943, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
