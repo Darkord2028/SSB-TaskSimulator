@@ -26,9 +26,8 @@ namespace SSB
 
     public class LevelGoal : MonoBehaviour
     {
-        [Header("Win Conditions")]
-        [SerializeField] private int botsRequired;
-        [SerializeField] private int totalTime = 900;
+        private int botsRequired = 5;
+        private int totalTime = 300;
 
         [Tooltip("Leave this EMPTY if using Multi-Route structures below.")]
         [SerializeField] private List<ItemPlacePoint> requiredItemDropPoints;
@@ -293,6 +292,16 @@ namespace SSB
         #endregion
 
         #region Public API
+
+        public void SetTotalTime(int time)
+        {
+            totalTime = time;
+        }
+
+        public void SetTotalBotRequired(int count)
+        {
+            botsRequired = count;
+        }
 
         public string GetFormattedTime()
         {

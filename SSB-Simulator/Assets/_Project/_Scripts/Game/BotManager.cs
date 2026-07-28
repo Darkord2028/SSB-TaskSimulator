@@ -14,7 +14,6 @@ public class BotManager : MonoBehaviour
     [Header("Scene-Specific References")]
     [SerializeField] private Transform botContainer;
     [SerializeField] private CinemachineCamera introCamera;
-    [SerializeField] private GameObject infoCanvas;
     [SerializeField] private GameObject levelCompletedPanel;
 
     [Header("Route Selection UI")]
@@ -24,7 +23,6 @@ public class BotManager : MonoBehaviour
     [Header("Standard UI")]
     [SerializeField] private Transform buttonContainer;
     [SerializeField] private Button passItemButton;
-    [SerializeField] private Button rulesPanelButton;
     [SerializeField] private TextMeshProUGUI pickUpItemButtonText;
     [SerializeField] private TextMeshProUGUI infoPanelText;
     [SerializeField] private TextMeshProUGUI timerText;
@@ -76,17 +74,28 @@ public class BotManager : MonoBehaviour
         hintSystem.SetHintDuration(config.hintDuration);
 
         _levelGoal.SetLevelReporterToItem(levelResultReporter);
-        _levelGoal.EnableTimer(false);
+
+        if (_levelGoal != null)
+        {
+            _levelGoal.EnableTimer(false);
+            _levelGoal.SetTotalBotRequired(config.defaultBotCount);
+            
+            if (levelResultReporter.GetLevel() >= 20)
+            {
+                _levelGoal.SetTotalTime(config.hardTime);
+            }
+            if (levelResultReporter.GetLevel() <= 20)
+            {
+                _levelGoal.SetTotalTime(config.mediumTime);
+            }
+            if (levelResultReporter.GetLevel() <= 10)
+            {
+                _levelGoal.SetTotalTime(config.easyTime);
+            }
+        }
 
         GameContext.Instance.RegisterLevel(this, _levelGoal, hintSystem);
         SpawnBots();
-
-        if (infoCanvas != null) infoCanvas.gameObject.SetActive(true);
-
-        if (rulesPanelButton != null)
-        {
-            rulesPanelButton.onClick.AddListener(HandleCinematic);
-        }
 
         CinemachineInputAxisController cinemachineInputAxisController = cinemachineCamera.GetComponent<CinemachineInputAxisController>();
         if (cinemachineInputAxisController != null && cinemachineInputAxisController.Controllers.Count >= 2)
@@ -99,6 +108,8 @@ public class BotManager : MonoBehaviour
             yCtrl.Input.Gain = config.yGain;
             cinemachineInputAxisController.Controllers[1] = yCtrl;
         }
+
+        HandleCinematic();
     }
 
     private void Update()
@@ -121,6 +132,7 @@ public class BotManager : MonoBehaviour
     {
         if (config.playIntroCinematic && introCamera != null)
         {
+            if (_levelGoal != null) _levelGoal.EnableTimer(false);
             StartCoroutine(PlayIntroSequence());
         }
         else
@@ -144,6 +156,9 @@ public class BotManager : MonoBehaviour
 
         introCamera.Priority = 100;
         cinemachineCamera.Priority = 0;
+
+        yield return null;
+        if (_levelGoal != null) _levelGoal.EnableTimer(false);
 
         CinemachineSplineDolly splineDolly = introCamera.GetComponent<CinemachineSplineDolly>();
 
@@ -265,6 +280,11 @@ public class BotManager : MonoBehaviour
         {
             SwitchToBot(0);
         }
+
+        if (_levelGoal != null)
+        {
+            _levelGoal.EnableTimer(true);
+        }
     }
 
     #endregion
@@ -275,7 +295,7 @@ public class BotManager : MonoBehaviour
     {
         GameObject botPrefab = config.botMalePrefab;
 
-        if (GameContext.Instance.IsMale)
+        if (GameContext.Instance != null && GameContext.Instance.IsMale)
         {
             botPrefab = config.botMalePrefab;
         }

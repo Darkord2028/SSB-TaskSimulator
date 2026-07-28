@@ -7,6 +7,7 @@ public class LevelLoader : MonoBehaviour
     public static LevelLoader Instance { get; private set; }
 
     [SerializeField] private Button loadLevelButton;
+    [SerializeField] private Button startGameButton;
 
     private int _currentWorld;
     private int _currentLevel;
@@ -26,8 +27,9 @@ public class LevelLoader : MonoBehaviour
 
     private void Start()
     {
-        loadLevelButton.onClick.AddListener(LoadLevel);
         loadLevelButton.gameObject.SetActive(false);
+
+        startGameButton.onClick.AddListener(LoadLevel);
     }
 
     private void LoadLevel()

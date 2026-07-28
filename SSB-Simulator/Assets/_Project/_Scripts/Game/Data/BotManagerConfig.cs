@@ -11,6 +11,12 @@ namespace SSB
         public int defaultBotCount = 3;
         public float botSpawnSpace = 2f;
 
+        [Header("Time Settings")]
+        public int easyTime = 300;
+        public int mediumTime = 480;
+        public int hardTime = 600;
+        public int wrongPlacementTimePenalty = 10;
+
         [Header("Hint Settings")]
         public float timePenaltySeconds = 180f;
         public float hintDuration = 5f;
