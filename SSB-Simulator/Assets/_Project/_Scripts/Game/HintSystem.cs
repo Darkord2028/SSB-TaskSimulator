@@ -5,7 +5,7 @@ namespace SSB
 {
     public class HintSystem : MonoBehaviour
     {
-        private float timePenaltySeconds = 180f;
+        private float timePenaltySeconds = 30f;
         private float hintDuration = 5f;
 
         public int HintsUsed { get; private set; }

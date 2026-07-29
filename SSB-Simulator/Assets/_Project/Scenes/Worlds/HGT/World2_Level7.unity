@@ -2319,8 +2319,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd682376a7c21a14f88c312148593bfa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelGoal
-  botsRequired: 5
-  totalTime: 900
   requiredItemDropPoints: []
   routeCompletionDelay: 0.8
   structureRoutes:

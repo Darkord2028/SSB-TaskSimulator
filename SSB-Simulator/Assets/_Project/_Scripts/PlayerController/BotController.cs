@@ -75,6 +75,7 @@ namespace SSB
         private BotManager _botManager;
         private CharacterController characterController;
         private Animator animator;
+        private AudioSource audioSource;
         private PlayerItemHandler itemHandler;
         private GameContext gameContext;
 
@@ -88,6 +89,7 @@ namespace SSB
             itemHandler = GetComponent<PlayerItemHandler>();
             characterController = GetComponent<CharacterController>();
             animator = GetComponent<Animator>();
+            audioSource = GetComponentInChildren<AudioSource>();
 
             if (passOutline == null) passOutline = GetComponent<Outline>();
 
@@ -202,6 +204,7 @@ namespace SSB
                 isJumping = true;
                 verticalVelocity = jumpForce;
                 if (animator != null) animator.SetTrigger(AnimJump);
+                if (audioSource != null) audioSource.Play();
             }
 
             if (_currentInput.InteractPressed)

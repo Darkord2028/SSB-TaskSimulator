@@ -13,6 +13,7 @@ public class BotManager : MonoBehaviour
 
     [Header("Scene-Specific References")]
     [SerializeField] private Transform botContainer;
+    [SerializeField] private Transform[] botSpawnTransform;
     [SerializeField] private CinemachineCamera introCamera;
     [SerializeField] private GameObject levelCompletedPanel;
 
@@ -313,14 +314,14 @@ public class BotManager : MonoBehaviour
     {
         for (int i = 0; i < config.defaultBotCount; ++i)
         {
-            Vector3 spawnPos = new Vector3(transform.position.x, transform.position.y, transform.position.z + _currentSpawnSpace);
+            Vector3 spawnPos = new Vector3(botSpawnTransform[i].position.x, botSpawnTransform[i].position.y, botSpawnTransform[i].position.z);
             _currentSpawnSpace += config.botSpawnSpace;
 
-            BotController botController = SpawnBot(spawnPos, Quaternion.identity, i);
+            BotController botController = SpawnBot(spawnPos, botSpawnTransform[i].rotation, i);
             _spawnedBots.Add(i, botController);
 
             _botSpawnPositions.Add(i, spawnPos);
-            _botSpawnRotations.Add(i, Quaternion.identity);
+            _botSpawnRotations.Add(i, botSpawnTransform[i].rotation);
 
             botController.SetBotManager(this);
             botController.SetChestNumber(i + 1);

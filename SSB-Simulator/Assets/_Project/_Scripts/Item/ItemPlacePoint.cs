@@ -55,15 +55,17 @@ public class ItemPlacePoint : MonoBehaviour
     private void Awake()
     {
         _outline = GetComponentInChildren<Outline>();
-        if (_feedbackRenderer != null)
-        {
-            _feedbackRenderer.material = _defaultMaterial;
-            _feedbackRenderer.enabled = false;
-        }
     }
 
     private void Start()
     {
+        if (_feedbackRenderer != null)
+        {
+            _feedbackRenderer.material = isEndGoal ? _endMaterial : _defaultMaterial;
+
+            _feedbackRenderer.enabled = isEndGoal;
+        }
+
         if (requiredFilledPoints != null)
         {
             foreach (var preReq in requiredFilledPoints)
@@ -71,11 +73,6 @@ public class ItemPlacePoint : MonoBehaviour
                 if (preReq != null)
                     preReq.RegisterDependent(this);
             }
-        }
-
-        if (isEndGoal)
-        {
-            _feedbackRenderer.material = _endMaterial;
         }
     }
 
@@ -97,9 +94,19 @@ public class ItemPlacePoint : MonoBehaviour
     {
         if (_feedbackRenderer == null || IsOccupied || _isHintActive) return;
         if (isHighlighted && !PrerequisitesMet) return;
-        if (_levelReporter.GetLevel() > 5) return;
-        _feedbackRenderer.enabled = isHighlighted;
-        _feedbackRenderer.material = isHighlighted ? _highlightMaterial : _defaultMaterial;
+
+        if (!isEndGoal && _levelReporter != null && _levelReporter.GetLevel() > 5) return;
+
+        if (isHighlighted)
+        {
+            _feedbackRenderer.enabled = true;
+            _feedbackRenderer.material = _highlightMaterial;
+        }
+        else
+        {
+            _feedbackRenderer.enabled = isEndGoal;
+            _feedbackRenderer.material = isEndGoal ? _endMaterial : _defaultMaterial;
+        }
     }
 
     public void SetHintHighlight(bool active)
@@ -108,7 +115,7 @@ public class ItemPlacePoint : MonoBehaviour
         _isHintActive = active;
         _feedbackRenderer.enabled = active;
         _feedbackRenderer.material = active ? _hintMaterial : _defaultMaterial;
-        _outline.enabled = active;
+        if (_outline != null) _outline.enabled = active;
     }
 
     public void Occupy()
@@ -126,6 +133,13 @@ public class ItemPlacePoint : MonoBehaviour
     public void Vacate()
     {
         IsOccupied = false;
+
+        if (_feedbackRenderer != null && isEndGoal)
+        {
+            _feedbackRenderer.enabled = true;
+            _feedbackRenderer.material = _endMaterial;
+        }
+
         OnStateChanged?.Invoke();
     }
 
@@ -153,16 +167,10 @@ public class ItemPlacePoint : MonoBehaviour
     private void RefreshHighlight()
     {
         if (_feedbackRenderer == null || IsOccupied) return;
+
         if (_feedbackRenderer.enabled)
         {
-            if (isEndGoal)
-            {
-                _feedbackRenderer.material = _endMaterial;
-            }
-            else
-            {
-                _feedbackRenderer.material = _defaultMaterial;
-            }
+            _feedbackRenderer.material = isEndGoal ? _endMaterial : _defaultMaterial;
         }
     }
 }

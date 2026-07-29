@@ -18,7 +18,7 @@ namespace SSB
         public int wrongPlacementTimePenalty = 10;
 
         [Header("Hint Settings")]
-        public float timePenaltySeconds = 180f;
+        public float timePenaltySeconds = 30f;
         public float hintDuration = 5f;
 
         [Header("Camera Settings")]
