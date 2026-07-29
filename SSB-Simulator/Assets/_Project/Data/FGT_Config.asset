@@ -16,7 +16,11 @@ MonoBehaviour:
   botFemalePrefab: {fileID: 3418933136803138585, guid: 5f3699dab6c4fe44fa512ed42ecf49c1, type: 3}
   defaultBotCount: 5
   botSpawnSpace: 2
-  timePenaltySeconds: 180
+  easyTime: 300
+  mediumTime: 480
+  hardTime: 600
+  wrongPlacementTimePenalty: 10
+  timePenaltySeconds: 30
   hintDuration: 5
   xGain: 200
   yGain: 150
