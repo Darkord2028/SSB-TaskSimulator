@@ -164,7 +164,6 @@ public class PlayerItemHandler : MonoBehaviour
             if (_currentTargetItem != null)
             {
                 SetOutline(_currentTargetItem, true);
-                
             }
         }
     }
@@ -186,8 +185,9 @@ public class PlayerItemHandler : MonoBehaviour
             for (int i = 0; i < hitCount; i++)
             {
                 ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
+
+                // Allowed targeting even if PrerequisitesMet is false
                 if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type) continue;
-                if (!placePoint.PrerequisitesMet) continue;
 
                 Vector3 dirToPoint = placePoint.transform.position - playerPos;
                 dirToPoint.y = 0;
@@ -390,6 +390,13 @@ public class PlayerItemHandler : MonoBehaviour
         _pendingReturnPoint = point;
         _wrongPlacementTimer.Start(0.5f);
         _botController.GetBotManager().ShowWrongPlacementPanel(true);
+        
+        BotManager botManager = _botController.GetBotManager();
+        if (botManager != null)
+        {
+            botManager.DeductTime();
+        }
+
     }
 
     private void UpdateReturnTimer()
@@ -449,7 +456,6 @@ public class PlayerItemHandler : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        // Existing pass arc gizmo
         if (itemCheckPosition != null)
         {
             float angleStep = passArcAngle / (passRayCount - 1);
@@ -465,37 +471,30 @@ public class PlayerItemHandler : MonoBehaviour
             }
         }
 
-        // Drop ray gizmo
         if (chestPosition == null) return;
 
         Vector3 rayOrigin = chestPosition.position
                           + transform.forward * dropForwardOffset
                           + Vector3.up * dropUpOffset;
 
-        // Draw origin sphere
         Gizmos.color = Color.white;
         Gizmos.DrawWireSphere(rayOrigin, 0.05f);
 
-        // Check block hit
         if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit blockHit, dropRayLength, blockMask))
         {
-            // Red ray to block hit point
             Gizmos.color = Color.red;
             Gizmos.DrawRay(rayOrigin, Vector3.down * blockHit.distance);
             Gizmos.DrawWireSphere(blockHit.point, 0.08f);
 
-            // Faded red for remainder
             Gizmos.color = new Color(1f, 0f, 0f, 0.2f);
             Gizmos.DrawRay(blockHit.point, Vector3.down * (dropRayLength - blockHit.distance));
         }
         else if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit groundHit, dropRayLength, groundMask))
         {
-            // Green ray to ground hit
             Gizmos.color = Color.green;
             Gizmos.DrawRay(rayOrigin, Vector3.down * groundHit.distance);
             Gizmos.DrawWireSphere(groundHit.point, 0.08f);
 
-            // Show where item will land
             if (HeldItem != null)
             {
                 Vector3 dropPos = groundHit.point + Vector3.up * HeldItem.GetHeightOffset();
@@ -503,13 +502,11 @@ public class PlayerItemHandler : MonoBehaviour
                 Gizmos.DrawWireCube(dropPos, Vector3.one * 0.15f);
             }
 
-            // Faded green for remainder
             Gizmos.color = new Color(0f, 1f, 0f, 0.2f);
             Gizmos.DrawRay(groundHit.point, Vector3.down * (dropRayLength - groundHit.distance));
         }
         else
         {
-            // Yellow — no hit at all
             Gizmos.color = Color.yellow;
             Gizmos.DrawRay(rayOrigin, Vector3.down * dropRayLength);
         }

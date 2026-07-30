@@ -4,6 +4,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 
 namespace SSB
 {
@@ -40,6 +41,12 @@ namespace SSB
         [Header("References")]
         [SerializeField] private List<ItemPlacePoint> allItemDropPoints;
 
+        [Header("Timer UI Feedback")]
+        [SerializeField] private TMP_Text timerText;
+        [SerializeField] private Color penaltyColor = Color.red;
+        [SerializeField] private float penaltyScaleMultiplier = 1.3f;
+        [SerializeField] private float penaltyAnimationDuration = 0.4f;
+
         [Header("Events")]
         public UnityEvent OnLevelComplete;
         public UnityEvent OnLevelLost;
@@ -55,6 +62,10 @@ namespace SSB
         private float _currentTime;
         private int _activeRouteIndex = -1;
 
+        private Coroutine _penaltyCoroutine;
+        private Color _originalColor;
+        private Vector3 _originalScale = Vector3.one;
+
         [Header("Debug")]
         [SerializeField] private int BotsFinished;
         [SerializeField] private string ActiveRouteName = "None";
@@ -64,6 +75,12 @@ namespace SSB
         private void Start()
         {
             _currentTime = totalTime;
+
+            if (timerText != null)
+            {
+                _originalColor = timerText.color;
+                _originalScale = timerText.transform.localScale;
+            }
 
             foreach (var point in requiredItemDropPoints)
             {
@@ -303,6 +320,11 @@ namespace SSB
             botsRequired = count;
         }
 
+        public void SetTimerText(TMP_Text text)
+        {
+            timerText = text;
+        }
+
         public string GetFormattedTime()
         {
             int minutes = Mathf.FloorToInt(_currentTime / 60);
@@ -317,6 +339,12 @@ namespace SSB
             {
                 _currentTime = 0;
                 TriggerLevelLost();
+            }
+
+            if (timerText != null && gameObject.activeInHierarchy)
+            {
+                if (_penaltyCoroutine != null) StopCoroutine(_penaltyCoroutine);
+                _penaltyCoroutine = StartCoroutine(AnimateTimerPenalty());
             }
         }
 
@@ -352,6 +380,35 @@ namespace SSB
         public void EnableTimer(bool enable)
         {
             isTimerPaused = !enable;
+        }
+
+        #endregion
+
+        #region UI Animation
+
+        private IEnumerator AnimateTimerPenalty()
+        {
+            float elapsed = 0f;
+            Vector3 targetScale = _originalScale * penaltyScaleMultiplier;
+
+            timerText.color = penaltyColor;
+            timerText.transform.localScale = targetScale;
+
+            while (elapsed < penaltyAnimationDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / penaltyAnimationDuration;
+
+                t = t * t * (3f - 2f * t);
+
+                timerText.color = Color.Lerp(penaltyColor, _originalColor, t);
+                timerText.transform.localScale = Vector3.Lerp(targetScale, _originalScale, t);
+                yield return null;
+            }
+
+            timerText.color = _originalColor;
+            timerText.transform.localScale = _originalScale;
+            _penaltyCoroutine = null;
         }
 
         #endregion

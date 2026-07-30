@@ -78,6 +78,7 @@ public class BotManager : MonoBehaviour
         hintSystem.SetHintDuration(config.hintDuration);
 
         _levelGoal.SetLevelReporterToItem(levelResultReporter);
+        _levelGoal.SetTimerText(timerText);
 
         if (_levelGoal != null)
         {
@@ -449,5 +450,14 @@ public class BotManager : MonoBehaviour
             }
         }
     }
+    #endregion
+
+    #region Public API
+
+    public void DeductTime()
+    {
+        _levelGoal.DeductTime(config.wrongPlacementTimePenalty);
+    }
+
     #endregion
 }

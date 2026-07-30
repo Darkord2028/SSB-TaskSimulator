@@ -27,7 +27,9 @@ public class ItemPlacePoint : MonoBehaviour
     public ItemType ItemType => RequiredType;
     public RopeType RopeType => _ropeType;
     public List<ItemPlacePoint> RequiredFilledPoints => requiredFilledPoints;
-    public bool IsCorrectPlacement => isCorrectPlacement;
+
+    public bool IsCorrectPlacement => isCorrectPlacement && PrerequisitesMet;
+
     public bool IsEndGoal => isEndGoal;
     public bool IsSolved => isSolved;
 
@@ -37,7 +39,11 @@ public class ItemPlacePoint : MonoBehaviour
         {
             if (requiredFilledPoints == null || requiredFilledPoints.Count == 0) return true;
             foreach (ItemPlacePoint point in requiredFilledPoints)
-                if (point == null || !point.IsOccupied) return false;
+            {
+                if (point == null || point == this) continue;
+
+                if (!point.IsOccupied) return false;
+            }
             return true;
         }
     }
@@ -62,7 +68,6 @@ public class ItemPlacePoint : MonoBehaviour
         if (_feedbackRenderer != null)
         {
             _feedbackRenderer.material = isEndGoal ? _endMaterial : _defaultMaterial;
-
             _feedbackRenderer.enabled = isEndGoal;
         }
 
@@ -93,7 +98,6 @@ public class ItemPlacePoint : MonoBehaviour
     public void SetHighlight(bool isHighlighted)
     {
         if (_feedbackRenderer == null || IsOccupied || _isHintActive) return;
-        if (isHighlighted && !PrerequisitesMet) return;
 
         if (!isEndGoal && _levelReporter != null && _levelReporter.GetLevel() > 5) return;
 
