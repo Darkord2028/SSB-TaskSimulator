@@ -662,6 +662,7 @@ MonoBehaviour:
   - {fileID: 9195304344993996011}
   introCamera: {fileID: 0}
   levelCompletedPanel: {fileID: 3645998991359846499}
+  levelLostPanel: {fileID: 1563827349880569948}
   routeSelectionPanel: {fileID: 5419671546881143425}
   routeButtonContainer: {fileID: 7980263468819128700}
   buttonContainer: {fileID: 3905853704432995991}
@@ -687,7 +688,9 @@ MonoBehaviour:
   level: 1
   levelShowText: {fileID: 5383852370049511484}
   nextLevelButton: {fileID: 5805491901656796126}
-  restartLevelButton: {fileID: 2466025836967718875}
+  restartLevelButtons:
+  - {fileID: 2466025836967718875}
+  - {fileID: 2000129867180189394}
 --- !u!114 &3690336259124391622
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2651,6 +2654,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!1 &1563827349880569948 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4464140646244819189, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+  m_PrefabInstance: {fileID: 2900323607813169321}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2000129867180189394 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3711502037034108539, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}
+  m_PrefabInstance: {fileID: 2900323607813169321}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!114 &2466025836967718875 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 754653767999639410, guid: 31d6c7aac1251cd47a2bc6fe41dbd0ec, type: 3}

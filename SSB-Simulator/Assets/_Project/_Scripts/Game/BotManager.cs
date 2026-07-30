@@ -16,6 +16,7 @@ public class BotManager : MonoBehaviour
     [SerializeField] private Transform[] botSpawnTransform;
     [SerializeField] private CinemachineCamera introCamera;
     [SerializeField] private GameObject levelCompletedPanel;
+    [SerializeField] private GameObject levelLostPanel;
 
     [Header("Route Selection UI")]
     [SerializeField] private GameObject routeSelectionPanel;
@@ -52,12 +53,14 @@ public class BotManager : MonoBehaviour
     private void OnEnable()
     {
         _levelGoal.OnLevelComplete.AddListener(HandleLevelComplete);
+        _levelGoal.OnLevelLost.AddListener(HandleLevelLost);
         _levelGoal.OnRouteSelectionRequired.AddListener(HandleRouteSelectionRequired);
     }
 
     private void OnDisable()
     {
         _levelGoal.OnLevelComplete.RemoveListener(HandleLevelComplete);
+        _levelGoal.OnLevelLost.RemoveListener(HandleLevelLost);
         _levelGoal.OnRouteSelectionRequired.RemoveListener(HandleRouteSelectionRequired);
     }
 
@@ -416,6 +419,11 @@ public class BotManager : MonoBehaviour
     private void HandleLevelComplete()
     {
         levelCompletedPanel.SetActive(true);
+    }
+
+    private void HandleLevelLost()
+    {
+        levelLostPanel.SetActive(true);
     }
 
     public void ShowWrongPlacementPanel(bool show) => ShowInfoPanel(config.wrongItemPlacementText, show);

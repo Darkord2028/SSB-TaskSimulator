@@ -12,7 +12,7 @@ namespace SSB
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI levelShowText;
         [SerializeField] private Button nextLevelButton;
-        [SerializeField] private Button restartLevelButton;
+        [SerializeField] private Button[] restartLevelButtons;
 
         private LevelGoal _levelGoal;
         private HintSystem _hintSystem;
@@ -40,9 +40,12 @@ namespace SSB
             {
                 nextLevelButton.onClick.AddListener(LoadNextLevel);
             }
-            if (restartLevelButton != null)
+            foreach (Button button in restartLevelButtons)
             {
-                restartLevelButton.onClick.AddListener(RestartLevel);
+                if (button != null)
+                {
+                    button.onClick.AddListener(RestartLevel);
+                }
             }
         }
 
