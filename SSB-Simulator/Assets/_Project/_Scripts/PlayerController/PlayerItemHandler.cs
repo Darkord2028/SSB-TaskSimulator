@@ -11,6 +11,7 @@ public class PlayerItemHandler : MonoBehaviour
     [SerializeField] private LayerMask itemMask;
     [SerializeField] private LayerMask placePointMask;
     [SerializeField] private int maxHitsToDetect = 10;
+    [SerializeField] private float wrongPlacementTime = 1f;
 
     [Header("Drop Config")]
     [SerializeField] private float dropForwardOffset = 1f;
@@ -388,7 +389,7 @@ public class PlayerItemHandler : MonoBehaviour
     {
         _pendingReturnItem = item;
         _pendingReturnPoint = point;
-        _wrongPlacementTimer.Start(0.5f);
+        _wrongPlacementTimer.Start(wrongPlacementTime);
         _botController.GetBotManager().ShowWrongPlacementPanel(true);
         
         BotManager botManager = _botController.GetBotManager();

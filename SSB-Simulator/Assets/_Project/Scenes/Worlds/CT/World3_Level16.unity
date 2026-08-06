@@ -2919,7 +2919,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1313150452555295883, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: isCorrectPlacement
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1313150452555295883, guid: 67ae3893117aed04e8c677c522e10f04, type: 3}
       propertyPath: requiredFilledPoints.Array.size
@@ -3426,6 +3426,10 @@ MonoBehaviour:
   - {fileID: 1696755106}
   - {fileID: 1554879112}
   - {fileID: 803900248}
+  timerText: {fileID: 0}
+  penaltyColor: {r: 1, g: 0, b: 0, a: 1}
+  penaltyScaleMultiplier: 1.3
+  penaltyAnimationDuration: 0.4
   OnLevelComplete:
     m_PersistentCalls:
       m_Calls: []

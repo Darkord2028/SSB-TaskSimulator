@@ -80,6 +80,9 @@ namespace SSB
             {
                 _originalColor = timerText.color;
                 _originalScale = timerText.transform.localScale;
+
+                penaltyColor.a = 1f;
+                if (_originalColor.a == 0f) _originalColor.a = 1f;
             }
 
             foreach (var point in requiredItemDropPoints)

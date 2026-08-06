@@ -42,8 +42,8 @@ public class BotManager : MonoBehaviour
     private Dictionary<int, Quaternion> _botSpawnRotations = new Dictionary<int, Quaternion>();
     private int _currentBotIndex = -1;
     private int _lastDisplayedSecond = -1;
-    private float _currentSpawnSpace;
     private string _activeInfoText;
+    private float _currentSpawnSpace;
 
     private bool _isCinematicPlaying = false;
     private bool _pendingRouteSelection = false;
