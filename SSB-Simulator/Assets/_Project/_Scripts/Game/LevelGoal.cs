@@ -62,7 +62,10 @@ namespace SSB
         private float _currentTime;
         private int _activeRouteIndex = -1;
 
+        // UI Animation Cache
         private Coroutine _penaltyCoroutine;
+        private Coroutine _deductTextCoroutine;
+        private TMP_Text _timerDeductText;
         private Color _originalColor;
         private Vector3 _originalScale = Vector3.one;
 
@@ -78,11 +81,7 @@ namespace SSB
 
             if (timerText != null)
             {
-                _originalColor = timerText.color;
-                _originalScale = timerText.transform.localScale;
-
-                penaltyColor.a = 1f;
-                if (_originalColor.a == 0f) _originalColor.a = 1f;
+                CacheTimerTextDefaults(timerText);
             }
 
             foreach (var point in requiredItemDropPoints)
@@ -323,16 +322,29 @@ namespace SSB
             botsRequired = count;
         }
 
-        public void SetTimerText(TMP_Text text)
-        {
-            timerText = text;
-        }
-
         public string GetFormattedTime()
         {
             int minutes = Mathf.FloorToInt(_currentTime / 60);
             int seconds = Mathf.FloorToInt(_currentTime % 60);
             return string.Format("{0:00}:{1:00}", minutes, seconds);
+        }
+
+        public void SetTimerText(TMP_Text text)
+        {
+            timerText = text;
+            if (timerText != null)
+            {
+                CacheTimerTextDefaults(timerText);
+            }
+        }
+
+        public void SetTimerDeductText(TMP_Text text)
+        {
+            _timerDeductText = text;
+            if (_timerDeductText != null)
+            {
+                _timerDeductText.transform.parent.gameObject.SetActive(false);
+            }
         }
 
         public void DeductTime(float seconds)
@@ -344,10 +356,21 @@ namespace SSB
                 TriggerLevelLost();
             }
 
-            if (timerText != null && gameObject.activeInHierarchy)
+            if (gameObject.activeInHierarchy)
             {
-                if (_penaltyCoroutine != null) StopCoroutine(_penaltyCoroutine);
-                _penaltyCoroutine = StartCoroutine(AnimateTimerPenalty());
+                // Trigger Text Shake/Color Animation
+                if (timerText != null)
+                {
+                    if (_penaltyCoroutine != null) StopCoroutine(_penaltyCoroutine);
+                    _penaltyCoroutine = StartCoroutine(AnimateTimerPenalty());
+                }
+
+                // Trigger Deduct Panel Popup
+                if (_timerDeductText != null)
+                {
+                    if (_deductTextCoroutine != null) StopCoroutine(_deductTextCoroutine);
+                    _deductTextCoroutine = StartCoroutine(ShowTimerDeductRoutine(seconds));
+                }
             }
         }
 
@@ -389,6 +412,14 @@ namespace SSB
 
         #region UI Animation
 
+        private void CacheTimerTextDefaults(TMP_Text text)
+        {
+            _originalColor = text.color;
+            _originalScale = text.transform.localScale;
+            penaltyColor.a = 1f;
+            if (_originalColor.a == 0f) _originalColor.a = 1f;
+        }
+
         private IEnumerator AnimateTimerPenalty()
         {
             float elapsed = 0f;
@@ -401,8 +432,7 @@ namespace SSB
             {
                 elapsed += Time.deltaTime;
                 float t = elapsed / penaltyAnimationDuration;
-
-                t = t * t * (3f - 2f * t);
+                t = t * t * (3f - 2f * t); // ease in out
 
                 timerText.color = Color.Lerp(penaltyColor, _originalColor, t);
                 timerText.transform.localScale = Vector3.Lerp(targetScale, _originalScale, t);
@@ -412,6 +442,20 @@ namespace SSB
             timerText.color = _originalColor;
             timerText.transform.localScale = _originalScale;
             _penaltyCoroutine = null;
+        }
+
+        private IEnumerator ShowTimerDeductRoutine(float penaltyAmount)
+        {
+            if (_timerDeductText == null) yield break;
+
+            _timerDeductText.text = $"-{penaltyAmount}";
+            GameObject deductPanel = _timerDeductText.transform.parent.gameObject;
+            deductPanel.SetActive(true);
+
+            yield return new WaitForSeconds(1.5f);
+
+            deductPanel.SetActive(false);
+            _deductTextCoroutine = null;
         }
 
         #endregion

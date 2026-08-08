@@ -28,6 +28,7 @@ public class BotManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI pickUpItemButtonText;
     [SerializeField] private TextMeshProUGUI infoPanelText;
     [SerializeField] private TextMeshProUGUI timerText;
+    [SerializeField] private TextMeshProUGUI timerDeductText;
     [SerializeField] private CinemachineCamera cinemachineCamera;
     [SerializeField] private LevelGoal _levelGoal;
 
@@ -78,22 +79,25 @@ public class BotManager : MonoBehaviour
         hintSystem.SetHintDuration(config.hintDuration);
 
         _levelGoal.SetLevelReporterToItem(levelResultReporter);
+
+        // Pass UI References directly to LevelGoal
         _levelGoal.SetTimerText(timerText);
+        _levelGoal.SetTimerDeductText(timerDeductText);
 
         if (_levelGoal != null)
         {
             _levelGoal.EnableTimer(false);
             _levelGoal.SetTotalBotRequired(config.defaultBotCount);
-            
+
             if (levelResultReporter.GetLevel() >= 20)
             {
                 _levelGoal.SetTotalTime(config.hardTime);
             }
-            if (levelResultReporter.GetLevel() <= 20)
+            else if (levelResultReporter.GetLevel() > 10)
             {
                 _levelGoal.SetTotalTime(config.mediumTime);
             }
-            if (levelResultReporter.GetLevel() <= 10)
+            else
             {
                 _levelGoal.SetTotalTime(config.easyTime);
             }
