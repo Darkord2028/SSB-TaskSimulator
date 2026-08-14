@@ -6,7 +6,8 @@ namespace SSB
     {
         public Vector2 Movement;
         public bool JumpPressed;
-        public bool InteractPressed;
+        public bool TryPickUp;
+        public bool TryPlace;
         public bool PassItemPressed;
         public bool HintPressed;
         public bool TeleportPressed;

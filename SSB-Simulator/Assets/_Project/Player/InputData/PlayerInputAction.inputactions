@@ -34,9 +34,18 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Interacted",
+                    "name": "PickUp",
                     "type": "Button",
                     "id": "a25111e5-3117-469f-baba-d9feafb59c3b",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Place",
+                    "type": "Button",
+                    "id": "515f9f3f-145a-4287-9f5b-e525bb7e92ea",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -146,7 +155,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Interacted",
+                    "action": "PickUp",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2f82b595-fc4a-480c-b902-3236cf7ea912",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Place",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

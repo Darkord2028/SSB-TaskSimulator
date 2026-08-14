@@ -312,7 +312,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 7322080255776597699}
         m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
-        m_MethodName: OnInteractInput
+        m_MethodName: OnItemPickUp
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -361,6 +361,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: 534b18e8-3359-4883-b96e-8db46b4f15df
     m_ActionName: 'PlayerControls/Hint[/Keyboard/h]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 7322080255776597699}
+        m_TargetAssemblyTypeName: SSB.BotController, Assembly-CSharp
+        m_MethodName: OnItemPlace
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: 515f9f3f-145a-4287-9f5b-e525bb7e92ea
+    m_ActionName: 'PlayerControls/Place[/Keyboard/f]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: PlayerControls
@@ -437,6 +453,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   maxHitsToDetect: 10
+  wrongPlacementTime: 1
   dropForwardOffset: 0.7
   dropUpOffset: 1.5
   dropRayLength: 5

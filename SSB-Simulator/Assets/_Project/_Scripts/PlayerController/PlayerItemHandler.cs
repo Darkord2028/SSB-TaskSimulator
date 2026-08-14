@@ -187,7 +187,6 @@ public class PlayerItemHandler : MonoBehaviour
             {
                 ItemPlacePoint placePoint = _hitColliders[i].GetComponent<ItemPlacePoint>();
 
-                // Allowed targeting even if PrerequisitesMet is false
                 if (placePoint == null || placePoint.IsOccupied || placePoint.ItemType != HeldItem.Type) continue;
 
                 Vector3 dirToPoint = placePoint.transform.position - playerPos;
@@ -273,10 +272,18 @@ public class PlayerItemHandler : MonoBehaviour
 
     #region Interact Actions
 
-    public void TryInteract()
+    public void TryPickupOrDrop()
     {
-        if (HasItem) PlaceItem();
+        if (HasItem) DropItem();
         else TryPickup();
+    }
+
+    public void TryPlaceItem()
+    {
+        if (HasItem && _currentTargetPlacePoint != null)
+        {
+            PlaceItemOnPoint();
+        }
     }
 
     private void TryPickup()
@@ -291,63 +298,66 @@ public class PlayerItemHandler : MonoBehaviour
         OnItemPickedUp?.Invoke(HeldItem);
     }
 
-    private void PlaceItem()
+    private void DropItem()
+    {
+        HeldItem.transform.SetParent(null);
+        ItemBase droppedItem = HeldItem;
+
+        Vector3 rayOrigin = chestPosition.position
+              + transform.forward * dropForwardOffset
+              + Vector3.up * dropUpOffset;
+
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit blockHit, dropRayLength, blockMask))
+        {
+            droppedItem.transform.SetParent(holdPoint);
+            droppedItem.transform.localPosition = Vector3.zero;
+            droppedItem.transform.localRotation = Quaternion.identity;
+            return;
+        }
+
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, dropRayLength, groundMask))
+        {
+            Vector3 dropPos = hit.point + Vector3.up * droppedItem.GetHeightOffset();
+            droppedItem.OnDropped(dropPos, transform.forward, 0f);
+        }
+        else
+        {
+            droppedItem.transform.SetParent(holdPoint);
+            droppedItem.transform.localPosition = Vector3.zero;
+            droppedItem.transform.localRotation = Quaternion.identity;
+            return;
+        }
+
+        HeldItem = null;
+        OnItemPlaced?.Invoke(droppedItem);
+    }
+
+    private void PlaceItemOnPoint()
     {
         HeldItem.transform.SetParent(null);
         ItemBase placedItem = HeldItem;
         ItemPlacePoint pointToAssign = _currentTargetPlacePoint;
 
-        if (_currentTargetPlacePoint != null)
+        placedItem.transform.position = _currentTargetPlacePoint.transform.position;
+        placedItem.transform.rotation = _currentTargetPlacePoint.transform.rotation;
+
+        _currentTargetPlacePoint.Occupy();
+        _currentTargetPlacePoint.SetHighlight(false);
+        _currentTargetPlacePoint = null;
+        OnPlaceTargetChanged?.Invoke(false);
+
+        placedItem.OnPlaced(pointToAssign);
+
+        if (pointToAssign.IsCorrectPlacement)
         {
-            placedItem.transform.position = _currentTargetPlacePoint.transform.position;
-            placedItem.transform.rotation = _currentTargetPlacePoint.transform.rotation;
-
-            _currentTargetPlacePoint.Occupy();
-            _currentTargetPlacePoint.SetHighlight(false);
-            _currentTargetPlacePoint = null;
-            OnPlaceTargetChanged?.Invoke(false);
-
-            placedItem.OnPlaced(pointToAssign);
-
-            if (pointToAssign.IsCorrectPlacement)
-            {
-                OnCorrectPlacement?.Invoke();
-            }
-            else
-            {
-                OnWrongPlacement?.Invoke();
-                StartReturnItemToPlayer(placedItem, pointToAssign);
-                HeldItem = null;
-                return;
-            }
+            OnCorrectPlacement?.Invoke();
         }
         else
         {
-            Vector3 rayOrigin = chestPosition.position
-                  + transform.forward * dropForwardOffset
-                  + Vector3.up * dropUpOffset;
-
-            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit blockHit, dropRayLength, blockMask))
-            {
-                placedItem.transform.SetParent(holdPoint);
-                placedItem.transform.localPosition = Vector3.zero;
-                placedItem.transform.localRotation = Quaternion.identity;
-                return;
-            }
-
-            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, dropRayLength, groundMask))
-            {
-                Vector3 dropPos = hit.point + Vector3.up * placedItem.GetHeightOffset();
-                placedItem.OnDropped(dropPos, transform.forward, 0f);
-            }
-            else
-            {
-                placedItem.transform.SetParent(holdPoint);
-                placedItem.transform.localPosition = Vector3.zero;
-                placedItem.transform.localRotation = Quaternion.identity;
-
-                return;
-            }
+            OnWrongPlacement?.Invoke();
+            StartReturnItemToPlayer(placedItem, pointToAssign);
+            HeldItem = null;
+            return;
         }
 
         HeldItem = null;
@@ -391,13 +401,12 @@ public class PlayerItemHandler : MonoBehaviour
         _pendingReturnPoint = point;
         _wrongPlacementTimer.Start(wrongPlacementTime);
         _botController.GetBotManager().ShowWrongPlacementPanel(true);
-        
+
         BotManager botManager = _botController.GetBotManager();
         if (botManager != null)
         {
             botManager.DeductTime();
         }
-
     }
 
     private void UpdateReturnTimer()

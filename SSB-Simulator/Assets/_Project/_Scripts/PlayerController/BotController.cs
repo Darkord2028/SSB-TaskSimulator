@@ -166,7 +166,8 @@ namespace SSB
             _currentInput = _pendingInput;
 
             _pendingInput.JumpPressed = false;
-            _pendingInput.InteractPressed = false;
+            _pendingInput.TryPickUp = false;
+            _pendingInput.TryPlace = false;
             _pendingInput.PassItemPressed = false;
             _pendingInput.HintPressed = false;
             _pendingInput.TeleportPressed = false;
@@ -175,7 +176,7 @@ namespace SSB
 
             if (isGrounded && isJumping)
                 isJumping = false;
- 
+
             UpdateGravity(deltaTime);
 
             if (IsPossessed)
@@ -207,8 +208,13 @@ namespace SSB
                 if (audioSource != null) audioSource.Play();
             }
 
-            if (_currentInput.InteractPressed)
-                itemHandler?.TryInteract();
+            // Picks up if empty handed, drops on ground if holding
+            if (_currentInput.TryPickUp)
+                itemHandler?.TryPickupOrDrop();
+
+            // Places onto a target ONLY
+            if (_currentInput.TryPlace)
+                itemHandler?.TryPlaceItem();
 
             if (_currentInput.PassItemPressed)
                 itemHandler?.TryPassItem();
@@ -347,11 +353,7 @@ namespace SSB
         private void HandleItemPickedUp(ItemBase item)
         {
             if (!IsPossessed) return;
-
-            if (itemHandler.HasPlaceTarget)
-                _botManager?.SetDropButtonText("Place Item");
-            else
-                _botManager?.SetDropButtonText("Drop Item");
+            _botManager?.SetPickupItemText("Drop");
         }
 
         private void HandleItemPlaced(ItemBase item)
@@ -364,10 +366,6 @@ namespace SSB
         {
             if (!IsPossessed) return;
 
-            if (hasTarget)
-                _botManager?.SetDropButtonText("Place Item");
-            else if (itemHandler.HasItem)
-                _botManager?.SetDropButtonText("Drop Item");
         }
 
         private void HandlePassTargetFound(BotController target)
@@ -413,11 +411,18 @@ namespace SSB
                 _pendingInput.JumpPressed = true;
         }
 
-        public void OnInteractInput(InputAction.CallbackContext context)
+        public void OnItemPickUp(InputAction.CallbackContext context)
         {
             if (!IsPossessed) return;
             if (context.performed)
-                _pendingInput.InteractPressed = true;
+                _pendingInput.TryPickUp = true;
+        }
+
+        public void OnItemPlace(InputAction.CallbackContext context)
+        {
+            if (!IsPossessed) return;
+            if (context.performed)
+                _pendingInput.TryPlace = true;
         }
 
         public void OnItemPassInput(InputAction.CallbackContext context)
@@ -454,10 +459,7 @@ namespace SSB
         {
             if (itemHandler.HasItem)
             {
-                if (itemHandler.HasPlaceTarget)
-                    _botManager?.SetDropButtonText("Place Item");
-                else
-                    _botManager?.SetDropButtonText("Drop Item");
+                _botManager?.SetPickupItemText("Drop");
             }
             else
             {
