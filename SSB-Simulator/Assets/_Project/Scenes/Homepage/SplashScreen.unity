@@ -1198,6 +1198,7 @@ GameObject:
   - component: {fileID: 1499151561}
   - component: {fileID: 1499151560}
   - component: {fileID: 1499151562}
+  - component: {fileID: 1499151563}
   m_Layer: 5
   m_Name: TapButton
   m_TagString: Untagged
@@ -1307,6 +1308,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1499151563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1499151558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: LoginScreen
 --- !u!1 &1505891782
 GameObject:
   m_ObjectHideFlags: 0

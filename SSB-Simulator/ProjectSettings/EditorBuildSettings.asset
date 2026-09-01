@@ -6,8 +6,38 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Project/Scenes/Worlds/Boot.unity
+    path: Assets/_Project/Scenes/Boot.unity
     guid: f8c7b784dbc61d3488958b2d55cd7785
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/SplashScreen.unity
+    guid: 871df13cf6ae8cc408e1d1bf20380864
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/LoginScreen.unity
+    guid: a9c365fa004709a45ae82214ee307a31
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/LMSLoginScreen.unity
+    guid: a74752df78064304598a22f686dbf332
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/HomeScreen.unity
+    guid: 587e1a9eef0ccfa42ad7b226844dd861
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/Leaderboard.unity
+    guid: 509880e90f84afe4e85a34ab621737da
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/Profile.unity
+    guid: 42263c5b212215c419ff37a9a2ad40a8
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/SettingsScreen.unity
+    guid: 922733244d5ae9544a9964d87f1b7295
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/SubscriptionScreen.unity
+    guid: 80e22dc4d8ead3e48acbc00c102de5e7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/TermsAndConditionsScreen.unity
+    guid: 4dcde14d6daa4a54196a52d4ef5a7bd3
+  - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/PrivacyPolicyScreen.unity
+    guid: 89a5c823a03547d4b83916752e1792ed
   - enabled: 1
     path: Assets/_Project/Scenes/Worlds/LevelMenu.unity
     guid: 59b7614925bc1ee4e9d315b7e2dcf781

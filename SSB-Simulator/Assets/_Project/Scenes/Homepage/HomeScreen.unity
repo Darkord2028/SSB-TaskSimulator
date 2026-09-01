@@ -1148,6 +1148,7 @@ GameObject:
   - component: {fileID: 447848954}
   - component: {fileID: 447848953}
   - component: {fileID: 447848952}
+  - component: {fileID: 447848955}
   m_Layer: 5
   m_Name: Leaderboard
   m_TagString: Untagged
@@ -1258,6 +1259,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 447848950}
   m_CullTransparentMesh: 1
+--- !u!114 &447848955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 447848950}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: Leaderboard
 --- !u!1 &456683973
 GameObject:
   m_ObjectHideFlags: 0
@@ -1559,6 +1573,7 @@ GameObject:
   - component: {fileID: 614503176}
   - component: {fileID: 614503175}
   - component: {fileID: 614503174}
+  - component: {fileID: 614503177}
   m_Layer: 5
   m_Name: StartTrainingButton
   m_TagString: Untagged
@@ -1668,6 +1683,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 614503172}
   m_CullTransparentMesh: 1
+--- !u!114 &614503177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614503172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: LevelMenu
 --- !u!1001 &662857892
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2149,6 +2177,7 @@ GameObject:
   - component: {fileID: 771702640}
   - component: {fileID: 771702639}
   - component: {fileID: 771702638}
+  - component: {fileID: 771702641}
   m_Layer: 5
   m_Name: ViewPlans_Button
   m_TagString: Untagged
@@ -2258,6 +2287,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 771702636}
   m_CullTransparentMesh: 1
+--- !u!114 &771702641
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 771702636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: SubscriptionScreen
 --- !u!1 &824800719
 GameObject:
   m_ObjectHideFlags: 0
@@ -3673,6 +3715,7 @@ GameObject:
   - component: {fileID: 1371493973}
   - component: {fileID: 1371493972}
   - component: {fileID: 1371493971}
+  - component: {fileID: 1371493974}
   m_Layer: 5
   m_Name: Settings
   m_TagString: Untagged
@@ -3783,6 +3826,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1371493969}
   m_CullTransparentMesh: 1
+--- !u!114 &1371493974
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1371493969}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: SettingsScreen
 --- !u!1 &1393013813
 GameObject:
   m_ObjectHideFlags: 0
@@ -4406,6 +4462,7 @@ GameObject:
   - component: {fileID: 1623663314}
   - component: {fileID: 1623663313}
   - component: {fileID: 1623663312}
+  - component: {fileID: 1623663315}
   m_Layer: 5
   m_Name: Upgarde
   m_TagString: Untagged
@@ -4516,6 +4573,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1623663310}
   m_CullTransparentMesh: 1
+--- !u!114 &1623663315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623663310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: SubscriptionScreen
 --- !u!1 &1661271143
 GameObject:
   m_ObjectHideFlags: 0
@@ -4528,6 +4598,7 @@ GameObject:
   - component: {fileID: 1661271147}
   - component: {fileID: 1661271146}
   - component: {fileID: 1661271145}
+  - component: {fileID: 1661271148}
   m_Layer: 5
   m_Name: Profile
   m_TagString: Untagged
@@ -4638,6 +4709,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1661271143}
   m_CullTransparentMesh: 1
+--- !u!114 &1661271148
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1661271143}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: Profile
 --- !u!1 &1688013949
 GameObject:
   m_ObjectHideFlags: 0
@@ -5464,6 +5548,7 @@ GameObject:
   - component: {fileID: 2092398659}
   - component: {fileID: 2092398658}
   - component: {fileID: 2092398657}
+  - component: {fileID: 2092398660}
   m_Layer: 5
   m_Name: ManagePlans_Button
   m_TagString: Untagged
@@ -5573,6 +5658,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2092398655}
   m_CullTransparentMesh: 1
+--- !u!114 &2092398660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2092398655}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: Plans
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
