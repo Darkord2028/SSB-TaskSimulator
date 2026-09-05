@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edd50f94547fe1f478a06b03156a8cdb, type: 3}
   m_Name: CT_Config
   m_EditorClassIdentifier: Assembly-CSharp::SSB.BotManagerConfig
-  botMalePrefab: {fileID: 692047902290011232, guid: d3975b5cb949dd54181e229ac302f69f, type: 3}
-  botFemalePrefab: {fileID: 3418933136803138585, guid: 5f3699dab6c4fe44fa512ed42ecf49c1, type: 3}
+  botMalePrefab: {fileID: 4715051246187735747, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+  botFemalePrefab: {fileID: 4651556322752371145, guid: a2ab1073e8cb41e4b89412373aa16295, type: 3}
   defaultBotCount: 5
   botSpawnSpace: 2
   easyTime: 300
