@@ -751,6 +751,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: -323913675787769074, guid: cc1369427d7fb8147958d472e4e20821, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 48cf585ff3b9b4447ad4771dc8eb32ae, type: 2}
     - target: {fileID: -245923178546811969, guid: cc1369427d7fb8147958d472e4e20821, type: 3}
       propertyPath: m_Layer
       value: 9
@@ -811,6 +815,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: 3745502632852620919, guid: cc1369427d7fb8147958d472e4e20821, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7d9fc76a3b41f5544a67c07a3d6a860f, type: 2}
     - target: {fileID: 3897462237488877691, guid: cc1369427d7fb8147958d472e4e20821, type: 3}
       propertyPath: m_Layer
       value: 9
