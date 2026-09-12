@@ -2512,6 +2512,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 327320070543354761, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 327320070543354761, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1924225959996625257, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -2520,6 +2528,46 @@ PrefabInstance:
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: 393051f55b8023349abb9a2cb9bdcfef, type: 2}
+    - target: {fileID: 2382932116870050715, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2382932116870050715, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2477539619055938817, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2477539619055938817, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2503486717896077750, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2503486717896077750, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3129158006126076769, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3129158006126076769, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3927160544741260001, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3927160544741260001, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4715051246187735747, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_Name
       value: Boy
@@ -2566,6 +2614,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5342652945395101817, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6887832891347732693, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6887832891347732693, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
+      propertyPath: m_LightProbeUsage
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents:

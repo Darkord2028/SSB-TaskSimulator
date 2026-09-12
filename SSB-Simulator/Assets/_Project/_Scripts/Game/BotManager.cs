@@ -53,16 +53,16 @@ public class BotManager : MonoBehaviour
 
     private void OnEnable()
     {
-        _levelGoal.OnLevelComplete.AddListener(HandleLevelComplete);
-        _levelGoal.OnLevelLost.AddListener(HandleLevelLost);
-        _levelGoal.OnRouteSelectionRequired.AddListener(HandleRouteSelectionRequired);
+        _levelGoal.OnLevelComplete += HandleLevelComplete;
+        _levelGoal.OnLevelLost += HandleLevelLost;
+        _levelGoal.OnRouteSelectionRequired += HandleRouteSelectionRequired;
     }
 
     private void OnDisable()
     {
-        _levelGoal.OnLevelComplete.RemoveListener(HandleLevelComplete);
-        _levelGoal.OnLevelLost.RemoveListener(HandleLevelLost);
-        _levelGoal.OnRouteSelectionRequired.RemoveListener(HandleRouteSelectionRequired);
+        _levelGoal.OnLevelComplete -= HandleLevelComplete;
+        _levelGoal.OnLevelLost -= HandleLevelLost;
+        _levelGoal.OnRouteSelectionRequired -= HandleRouteSelectionRequired;
     }
 
     private void Awake()
@@ -408,6 +408,7 @@ public class BotManager : MonoBehaviour
     }
 
     public BotController GetBot(int index) => _spawnedBots.TryGetValue(index, out var bot) ? bot : null;
+    public LevelGoal GetLevelGoal() { return _levelGoal; }
     public void SetPickupItemText(string text) => pickUpItemButtonText.text = text;
     public void TogglePassItemButton(bool enable) => passItemButton.gameObject.SetActive(enable);
 

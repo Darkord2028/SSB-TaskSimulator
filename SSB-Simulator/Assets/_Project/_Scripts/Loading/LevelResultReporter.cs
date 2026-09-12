@@ -14,15 +14,21 @@ namespace SSB
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button[] restartLevelButtons;
 
+        private BotManager _botManager;
         private LevelGoal _levelGoal;
         private HintSystem _hintSystem;
         private float _startTime;
         private bool _reported;
 
+        private void Awake()
+        {
+            _botManager = GetComponent<BotManager>();
+            _hintSystem = GetComponent<HintSystem>();
+        }
+
         private void Start()
         {
-            _levelGoal = GameContext.Instance.LevelGoal;
-            _hintSystem = GameContext.Instance.HintSystem;
+            _levelGoal = _botManager.GetLevelGoal();
             _startTime = Time.time;
 
             if (levelShowText != null)
@@ -32,8 +38,8 @@ namespace SSB
 
             if (_levelGoal != null)
             {
-                _levelGoal.OnLevelComplete.AddListener(OnComplete);
-                _levelGoal.OnLevelLost.AddListener(OnLost);
+                _levelGoal.OnLevelComplete += OnComplete;
+                _levelGoal.OnLevelLost += OnLost;
             }
 
             if (nextLevelButton != null)
@@ -53,19 +59,33 @@ namespace SSB
         {
             if (_levelGoal != null)
             {
-                _levelGoal.OnLevelComplete.RemoveListener(OnComplete);
-                _levelGoal.OnLevelLost.RemoveListener(OnLost);
+                _levelGoal.OnLevelComplete -= OnComplete;
+                _levelGoal.OnLevelLost -= OnLost;
             }
         }
 
         private void OnComplete()
         {
             SendResult(true);
+            ReportLevelCompletion(world, level, Time.time - _startTime, _hintSystem != null ? _hintSystem.HintsUsed : 0);
         }
 
         private void OnLost()
         {
             SendResult(false);
+        }
+
+        public void ReportLevelCompletion(int world, int level, float completionTime, int hintsUsed)
+        {
+            // Commit progress to disk
+            SaveManager.Instance.CompleteLevel(world, level, completionTime, hintsUsed);
+
+            // If an LMS email is configured, queue the REST API call
+            //string playerEmail = SaveManager.Instance.CurrentData.profile.email;
+            //if (!string.IsNullOrEmpty(playerEmail))
+            //{
+            //    SendResultsToLMS(playerEmail, levelNumber, completionTime, hintsUsed);
+            //}
         }
 
         private void SendResult(bool completed)

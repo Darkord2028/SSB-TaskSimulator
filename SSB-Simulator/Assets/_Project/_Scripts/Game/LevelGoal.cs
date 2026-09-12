@@ -47,10 +47,9 @@ namespace SSB
         [SerializeField] private float penaltyScaleMultiplier = 1.3f;
         [SerializeField] private float penaltyAnimationDuration = 0.4f;
 
-        [Header("Events")]
-        public UnityEvent OnLevelComplete;
-        public UnityEvent OnLevelLost;
-        public UnityEvent OnRouteSelectionRequired;
+        public event Action OnLevelComplete;
+        public event Action OnLevelLost;
+        public event Action OnRouteSelectionRequired;
 
         public float CurrentTime => _currentTime;
 

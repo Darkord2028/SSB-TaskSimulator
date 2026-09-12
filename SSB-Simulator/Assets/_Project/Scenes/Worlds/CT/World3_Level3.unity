@@ -3001,15 +3001,6 @@ MonoBehaviour:
   penaltyColor: {r: 1, g: 0, b: 0, a: 1}
   penaltyScaleMultiplier: 1.3
   penaltyAnimationDuration: 0.4
-  OnLevelComplete:
-    m_PersistentCalls:
-      m_Calls: []
-  OnLevelLost:
-    m_PersistentCalls:
-      m_Calls: []
-  OnRouteSelectionRequired:
-    m_PersistentCalls:
-      m_Calls: []
   BotsFinished: 0
   ActiveRouteName: None
 --- !u!1001 &1456681801

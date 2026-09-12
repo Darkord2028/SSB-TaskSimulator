@@ -33,6 +33,20 @@ namespace SSB
             _button = GetComponent<Button>();
             _image = GetComponent<Image>();
 
+            if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+            {
+                LevelRecord record = SaveManager.Instance.CurrentData.GetLevelRecord(level);
+
+                if (record != null && record.isCompleted)
+                {
+                    _buttonState = LevelSelectButtonState.Completed;
+                }
+                else
+                {
+                    _buttonState = LevelSelectButtonState.Unlocked;
+                }
+            }
+
             HandleButtonState(_buttonState);
         }
 
@@ -44,36 +58,36 @@ namespace SSB
             {
                 _image.sprite = defaultSprite;
                 _button.interactable = false;
-                lockImage.enabled = true;
-                tickImage.enabled = false;
+                if (lockImage != null) lockImage.enabled = true;
+                if (tickImage != null) tickImage.enabled = false;
             }
-            if (buttonState == LevelSelectButtonState.Unlocked)
+            else if (buttonState == LevelSelectButtonState.Unlocked)
             {
                 _image.sprite = defaultSprite;
                 _button.interactable = true;
-                lockImage.enabled = false;
-                tickImage.enabled = false;
+                if (lockImage != null) lockImage.enabled = false;
+                if (tickImage != null) tickImage.enabled = false;
             }
-            if (buttonState == LevelSelectButtonState.Completed)
+            else if (buttonState == LevelSelectButtonState.Completed)
             {
                 _image.sprite = completedSprite;
                 _button.interactable = true;
-                lockImage.enabled = false;
-                tickImage.enabled = true;
+                if (lockImage != null) lockImage.enabled = false;
+                if (tickImage != null) tickImage.enabled = true;
             }
-            if (buttonState == LevelSelectButtonState.Selected)
+            else if (buttonState == LevelSelectButtonState.Selected)
             {
                 _image.sprite = selectedSprite;
-                lockImage.enabled = false;
-                tickImage.enabled = false;
+                if (lockImage != null) lockImage.enabled = false;
+                if (tickImage != null) tickImage.enabled = false;
             }
         }
 
         public void OnSelect(BaseEventData eventData)
         {
             _image.sprite = selectedSprite;
-            lockImage.enabled = false;
-            tickImage.enabled = false;
+            if (lockImage != null) lockImage.enabled = false;
+            if (tickImage != null) tickImage.enabled = false;
 
             LevelLoader.Instance.SetLevel(world, level, this);
         }

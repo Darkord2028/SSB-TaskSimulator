@@ -3019,15 +3019,10 @@ MonoBehaviour:
   - {fileID: 87704156}
   - {fileID: 44755249}
   - {fileID: 1696755106}
-  OnLevelComplete:
-    m_PersistentCalls:
-      m_Calls: []
-  OnLevelLost:
-    m_PersistentCalls:
-      m_Calls: []
-  OnRouteSelectionRequired:
-    m_PersistentCalls:
-      m_Calls: []
+  timerText: {fileID: 0}
+  penaltyColor: {r: 1, g: 0, b: 0, a: 1}
+  penaltyScaleMultiplier: 1.3
+  penaltyAnimationDuration: 0.4
   BotsFinished: 0
   ActiveRouteName: None
 --- !u!1001 &1456848788
@@ -3829,6 +3824,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1118080961000898566, guid: 45a08efa50edd3a45823cf5dd2f67464, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1974588342710657525, guid: 45a08efa50edd3a45823cf5dd2f67464, type: 3}
       propertyPath: m_SizeDelta.x
       value: 0
       objectReference: {fileID: 0}
