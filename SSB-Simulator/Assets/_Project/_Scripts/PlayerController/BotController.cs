@@ -44,6 +44,9 @@ namespace SSB
         [SerializeField] private Outline passOutline;
         [SerializeField] private Transform teleportPosition;
 
+        [Header("SoundEffects")]
+        [SerializeField] private AudioClip jumpSoundEffect;
+
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI chestNumberText;
 
@@ -205,7 +208,11 @@ namespace SSB
                 isJumping = true;
                 verticalVelocity = jumpForce;
                 if (animator != null) animator.SetTrigger(AnimJump);
-                if (audioSource != null) audioSource.Play();
+                if (audioSource != null)
+                {
+                    audioSource.clip = jumpSoundEffect;
+                    audioSource.Play();
+                }
             }
 
             // Picks up if empty handed, drops on ground if holding

@@ -30,6 +30,10 @@ public class PlayerItemHandler : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform holdPoint;
 
+    [Header("SoundEffects")]
+    [SerializeField] private AudioClip ropePlaceAudio;
+    [SerializeField] private AudioClip itemPlaceSound;
+
     [Header("Events")]
     [SerializeField] private UnityEvent OnCorrectPlacement;
     [SerializeField] private UnityEvent OnWrongPlacement;
@@ -50,6 +54,7 @@ public class PlayerItemHandler : MonoBehaviour
     private ItemBase _currentTargetItem;
     private ItemPlacePoint _currentTargetPlacePoint;
     private BotController _currentTargetPlayer;
+    private AudioSource _playerAudiosource;
     private Collider[] _hitColliders;
     private RaycastHit[] _passHits = new RaycastHit[4];
 
@@ -66,6 +71,7 @@ public class PlayerItemHandler : MonoBehaviour
     {
         _hitColliders = new Collider[maxHitsToDetect];
         _botController = GetComponent<BotController>();
+        _playerAudiosource = GetComponent<AudioSource>();
     }
 
     private void Update()
@@ -296,6 +302,15 @@ public class PlayerItemHandler : MonoBehaviour
 
         HeldItem.OnPickedUp(holdPoint);
         OnItemPickedUp?.Invoke(HeldItem);
+
+        if (HeldItem.Type == ItemType.Rope)
+        {
+            PlaySoundEffect(ropePlaceAudio);
+        }
+        else
+        {
+            PlaySoundEffect(itemPlaceSound);
+        }
     }
 
     private void DropItem()
@@ -330,6 +345,15 @@ public class PlayerItemHandler : MonoBehaviour
 
         HeldItem = null;
         OnItemPlaced?.Invoke(droppedItem);
+
+        if (droppedItem.Type == ItemType.Rope)
+        {
+            PlaySoundEffect(ropePlaceAudio);
+        }
+        else
+        {
+            PlaySoundEffect(itemPlaceSound);
+        }
     }
 
     private void PlaceItemOnPoint()
@@ -362,6 +386,15 @@ public class PlayerItemHandler : MonoBehaviour
 
         HeldItem = null;
         OnItemPlaced?.Invoke(placedItem);
+
+        if (placedItem.Type == ItemType.Rope)
+        {
+            PlaySoundEffect(ropePlaceAudio);
+        }
+        else
+        {
+            PlaySoundEffect(itemPlaceSound);
+        }
     }
 
     public bool TryPassItem()
@@ -380,6 +413,15 @@ public class PlayerItemHandler : MonoBehaviour
         if (_currentTargetPlayer.PassOutline != null)
             _currentTargetPlayer.PassOutline.enabled = false;
         OnPassTargetLost?.Invoke(_currentTargetPlayer);
+
+        if (itemToPass.Type == ItemType.Rope)
+        {
+            PlaySoundEffect(ropePlaceAudio);
+        }
+        else
+        {
+            PlaySoundEffect(itemPlaceSound);
+        }
 
         _currentTargetPlayer = null;
         return true;
@@ -458,6 +500,12 @@ public class PlayerItemHandler : MonoBehaviour
         {
             item.SetHighlight(state);
         }
+    }
+
+    private void PlaySoundEffect(AudioClip clip)
+    {
+        _playerAudiosource.clip = clip;
+        _playerAudiosource.Play();
     }
 
     #endregion
