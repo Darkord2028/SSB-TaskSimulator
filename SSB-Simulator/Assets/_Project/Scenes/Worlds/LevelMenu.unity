@@ -9736,7 +9736,7 @@ PrefabInstance:
     - target: {fileID: 2100464873659767049, guid: a2ab1073e8cb41e4b89412373aa16295, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 393051f55b8023349abb9a2cb9bdcfef, type: 2}
+      objectReference: {fileID: 9100000, guid: c478cfbd0b3f18d41a86427e59a05f29, type: 2}
     - target: {fileID: 3889146821147828275, guid: a2ab1073e8cb41e4b89412373aa16295, type: 3}
       propertyPath: m_Controller
       value: 
@@ -27385,7 +27385,7 @@ PrefabInstance:
     - target: {fileID: 2072999812391102979, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 393051f55b8023349abb9a2cb9bdcfef, type: 2}
+      objectReference: {fileID: 9100000, guid: c478cfbd0b3f18d41a86427e59a05f29, type: 2}
     - target: {fileID: 4715051246187735747, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_Name
       value: Boy

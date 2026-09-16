@@ -17,6 +17,7 @@ namespace SSB
 
         [Header("Flags")]
         [SerializeField] private LevelSelectButtonState _buttonState;
+        [SerializeField] private int maxUnlockedLevels;
 
         [Header("Sprites")]
         [SerializeField] private Sprite defaultSprite;
@@ -37,14 +38,36 @@ namespace SSB
             {
                 LevelRecord record = SaveManager.Instance.CurrentData.GetLevelRecord(level);
 
+                bool isPremium = SaveManager.Instance.CurrentData.isPremiumSubscribed;
+
+                bool isFreeLevel = (level <= maxUnlockedLevels);
+
                 if (record != null && record.isCompleted)
                 {
                     _buttonState = LevelSelectButtonState.Completed;
                 }
                 else
                 {
-                    _buttonState = LevelSelectButtonState.Unlocked;
+                    if (isFreeLevel)
+                    {
+                        _buttonState = LevelSelectButtonState.Unlocked;
+                    }
+                    else
+                    {
+                        if (isPremium)
+                        {
+                            _buttonState = LevelSelectButtonState.Unlocked;
+                        }
+                        else
+                        {
+                            _buttonState = LevelSelectButtonState.Locked;
+                        }
+                    }
                 }
+            }
+            else
+            {
+                _buttonState = level <= maxUnlockedLevels ? LevelSelectButtonState.Unlocked : LevelSelectButtonState.Locked;
             }
 
             HandleButtonState(_buttonState);

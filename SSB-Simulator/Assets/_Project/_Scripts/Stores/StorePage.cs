@@ -1,3 +1,4 @@
+using SSB;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,10 +11,11 @@ using UnityEngine.Purchasing.Security;
 
 public class StorePage : MonoBehaviour
 {
+    public static StorePage Instance { get; private set; }
+
     [Header("Configuration")]
     [SerializeField] private bool useCatalog = true;
 
-    // Public Events for UI / Inventory to listen to
     public static event Action<List<Product>> OnStoreReady;
     public static event Action<Product> OnPurchaseSuccess;
     public static event Action<string, string> OnPurchaseFailedEvent; // (productId, reason)
@@ -22,18 +24,53 @@ public class StorePage : MonoBehaviour
     private CrossPlatformValidator _validator;
     private bool _isPurchasingInProgress;
 
-    // Guard against duplicate fulfillment
+    private List<Product> _cachedProducts = new List<Product>();
+
     private readonly HashSet<string> _processedTransactionIds = new();
+
+    private int _entitlementChecksPending = 0;
+    private bool _hasFoundActiveSubscription = false;
 
     private async void Awake()
     {
+        // 1. Enforce Singleton Pattern so Instance is not null
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+
+        // 2. Proceed with network setup
         await InitializeAsync();
+    }
+
+    private void Start()
+    {
+        OnPurchaseSuccess += HandlePurchaseSuccess;
     }
 
     private void OnDestroy()
     {
         UnsubscribeIAPEvents();
+
+        OnPurchaseSuccess -= HandlePurchaseSuccess;
     }
+
+    #region Handle Methods
+
+    private void HandlePurchaseSuccess(Product product)
+    {
+        // The purchase went through OR was restored successfully!
+        Debug.Log($"[StoreUIManager] SUCCESS: Granted {product.definition.id} to player!");
+
+        // 2. Sync this to your LMS Backend so it's backed up to their Google Auth account
+        // LmsNetworkManager.Instance.SyncSubscription(SaveManager.Instance.CurrentData);
+    }
+
+    #endregion
 
     #region Initialization
 
@@ -87,12 +124,14 @@ public class StorePage : MonoBehaviour
 #if !UNITY_EDITOR && (UNITY_ANDROID || UNITY_IOS)
         try
         {
-            // Requires running Window > Unity IAP > Receipt Validation Obfuscator
+            // TODO: Uncomment this later when Tangle files are generated!
+            /* 
             _validator = new CrossPlatformValidator(
                 GooglePlayTangle.Data(),
                 AppleTangle.Data(),
                 Application.identifier
             );
+            */
         }
         catch (Exception ex)
         {
@@ -170,6 +209,21 @@ public class StorePage : MonoBehaviour
 
     #endregion
 
+    #region Public State Access
+
+    #region Public State Access
+
+    public bool IsStoreReady => _storeController != null && _cachedProducts.Count > 0;
+
+    public List<Product> GetProducts()
+    {
+        return _cachedProducts;
+    }
+
+    #endregion
+
+    #endregion
+
     #region Store Controller Callbacks
 
     private void SubscribeIAPEvents()
@@ -186,6 +240,7 @@ public class StorePage : MonoBehaviour
         _storeController.OnPurchaseDeferred += OnPurchaseDeferred;
         _storeController.OnPurchaseConfirmed += OnPurchaseConfirmed;
         _storeController.OnPurchaseFailed += OnPurchaseFailed;
+        _storeController.OnCheckEntitlement += HandleEntitlementCheck;
     }
 
     private void UnsubscribeIAPEvents()
@@ -202,6 +257,7 @@ public class StorePage : MonoBehaviour
         _storeController.OnPurchaseDeferred -= OnPurchaseDeferred;
         _storeController.OnPurchaseConfirmed -= OnPurchaseConfirmed;
         _storeController.OnPurchaseFailed -= OnPurchaseFailed;
+        _storeController.OnCheckEntitlement -= HandleEntitlementCheck;
     }
 
     private void OnStoreConnected() => Debug.Log("[IAP] Store connected.");
@@ -215,9 +271,14 @@ public class StorePage : MonoBehaviour
     private void OnProductsFetched(List<Product> products)
     {
         Debug.Log($"[IAP] {products.Count} products successfully fetched.");
-        OnStoreReady?.Invoke(products);
 
-        // Check for existing entitlements / restore state on launch
+        // --- ADD THIS: Cache the products for the UI Manager ---
+        _cachedProducts = products;
+
+        // IAP v5: Verify subscription status immediately on boot
+        VerifyActiveSubscriptions(products);
+
+        OnStoreReady?.Invoke(products);
         _storeController.FetchPurchases();
     }
 
@@ -280,6 +341,33 @@ public class StorePage : MonoBehaviour
         }
 
         OnPurchaseFailedEvent?.Invoke(productId, reason);
+    }
+
+    private void HandleEntitlementCheck(Entitlement entitlement)
+    {
+        // 1. Did this specific product come back as actively owned?
+        if (entitlement.Status == EntitlementStatus.FullyEntitled)
+        {
+            Debug.Log($"[IAP] Active subscription verified for: {entitlement.Product.definition.id}");
+            _hasFoundActiveSubscription = true;
+        }
+        else
+        {
+            Debug.Log($"[IAP] No active entitlement for: {entitlement.Product.definition.id} (Status: {entitlement.Status})");
+        }
+
+        // 2. Decrement the counter
+        _entitlementChecksPending--;
+
+        // 3. Once ALL subscription checks have returned, we finally update the SaveManager
+        if (_entitlementChecksPending <= 0)
+        {
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.SetSubscriptionStatus(_hasFoundActiveSubscription);
+                Debug.Log($"[IAP] Entitlement checks complete. Final Premium Status: {_hasFoundActiveSubscription}");
+            }
+        }
     }
 
     #endregion
@@ -356,6 +444,29 @@ public class StorePage : MonoBehaviour
 
         // Notify inventory, save systems, or UI listeners
         OnPurchaseSuccess?.Invoke(product);
+    }
+
+    private void VerifyActiveSubscriptions(List<Product> products)
+    {
+        _entitlementChecksPending = 0;
+        _hasFoundActiveSubscription = false;
+
+        foreach (var product in products)
+        {
+            if (product.definition.type == ProductType.Subscription)
+            {
+                _entitlementChecksPending++;
+
+                // This is a void method. It asks the OS to verify and will fire HandleEntitlementCheck when ready.
+                _storeController.CheckEntitlement(product);
+            }
+        }
+
+        // Edge case: If there are no subscription products in the catalog at all
+        if (_entitlementChecksPending == 0 && SaveManager.Instance != null)
+        {
+            SaveManager.Instance.SetSubscriptionStatus(false);
+        }
     }
 
     #endregion

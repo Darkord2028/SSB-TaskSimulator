@@ -1574,6 +1574,7 @@ GameObject:
   - component: {fileID: 614503175}
   - component: {fileID: 614503174}
   - component: {fileID: 614503177}
+  - component: {fileID: 614503178}
   m_Layer: 5
   m_Name: StartTrainingButton
   m_TagString: Untagged
@@ -1696,6 +1697,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
   sceneName: LevelMenu
+--- !u!114 &614503178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614503172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 869aa14993d1ba94d99866cd7599c8e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonPulse_Tween
+  delayBefore: 0
+  pulseDuration: 1
+  delayBetweenPulses: 0
+  delayAfter: 0
+  infiniteLoop: 1
+  loopCount: 10
+  pulseScale: {x: 1.15, y: 1.15, z: 1.15}
+  pulseEase: 4
+  playOnStart: 1
+  ignoreTimeScale: 0
+  onStart:
+    m_PersistentCalls:
+      m_Calls: []
+  onComplete:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1001 &662857892
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2757,7 +2786,7 @@ PrefabInstance:
     - target: {fileID: 2072999812391102979, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 393051f55b8023349abb9a2cb9bdcfef, type: 2}
+      objectReference: {fileID: 9100000, guid: c478cfbd0b3f18d41a86427e59a05f29, type: 2}
     - target: {fileID: 4715051246187735747, guid: 533a7b866210c15448f901e9a3369ebd, type: 3}
       propertyPath: m_Name
       value: Boy

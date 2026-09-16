@@ -35,6 +35,11 @@ namespace SSB
             LoadGame();
         }
 
+        private void Start()
+        {
+            Debug.LogError(CurrentData.isPremiumSubscribed);
+        }
+
         public void SaveGame()
         {
             try
@@ -130,6 +135,22 @@ namespace SSB
         {
             var record = CurrentData.GetLevelRecord(levelNumber);
             return record != null ? record.bestTimeInSeconds : -1f;
+        }
+
+        #endregion
+
+        #region Subscription Operations
+
+        public void SetSubscriptionStatus(bool isActive)
+        {
+            if (CurrentData.isPremiumSubscribed != isActive)
+            {
+                CurrentData.isPremiumSubscribed = isActive;
+                SaveGame();
+                Debug.Log($"[SaveManager] Subscription status updated to: {isActive}");
+
+                // Optional: Fire an event here if you need to instantly unlock UI buttons
+            }
         }
 
         #endregion

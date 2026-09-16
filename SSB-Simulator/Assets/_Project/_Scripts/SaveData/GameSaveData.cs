@@ -36,6 +36,8 @@ namespace SSB
         public List<LevelRecord> levels = new List<LevelRecord>();
         public int highestUnlockedLevel = 1;
 
+        public bool isPremiumSubscribed = false;
+
         public LevelRecord GetLevelRecord(int levelNumber)
         {
             for (int i = 0; i < levels.Count; i++)
