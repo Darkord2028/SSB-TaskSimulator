@@ -2,6 +2,7 @@ using SSB;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Purchasing;
+using UnityEngine.UI;
 
 public class StoreUIManager : MonoBehaviour
 {
@@ -9,21 +10,37 @@ public class StoreUIManager : MonoBehaviour
     [SerializeField] private StoreItemUI storeItemPrefab;
     [SerializeField] private Transform contentContainer;
 
+    [Header("Canvas References")]
+    [SerializeField] private GameObject _subscriptionCanvas;
+    [SerializeField] private GameObject _subscribedCanvas;
+    [SerializeField] private GameObject _paymentSuccessCanvas;
+    [SerializeField] private GameObject _paymentFailedCanvas;
+
+    [Header("Button References")]
+    [SerializeField] private Button continueButton;
+    [SerializeField] private Button tryAgainButton;
+
+    [Header("Scene Navigation")]
+    [Tooltip("The exact name of the Main Menu scene in the Build Settings.")]
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
+
     private void OnEnable()
     {
         StorePage.OnStoreReady += BuildStoreUI;
         StorePage.OnPurchaseSuccess += HandlePurchaseSuccess;
         StorePage.OnPurchaseFailedEvent += HandlePurchaseFailed;
+
+        if (continueButton != null) continueButton.onClick.AddListener(OnContinueClicked);
+        if (tryAgainButton != null) tryAgainButton.onClick.AddListener(OnTryAgainClicked);
     }
 
     private void Start()
     {
-        // 1. If the store already initialized in the Boot scene, the event fired long ago.
-        // 2. We bypass the event and pull the products directly from the Singleton.
+        DetermineInitialCanvas();
+
         if (StorePage.Instance != null && StorePage.Instance.IsStoreReady)
         {
             BuildStoreUI(StorePage.Instance.GetProducts());
-            Debug.Log("Store Page Found");
         }
     }
 
@@ -32,11 +49,25 @@ public class StoreUIManager : MonoBehaviour
         StorePage.OnStoreReady -= BuildStoreUI;
         StorePage.OnPurchaseSuccess -= HandlePurchaseSuccess;
         StorePage.OnPurchaseFailedEvent -= HandlePurchaseFailed;
+
+        if (continueButton != null) continueButton.onClick.RemoveListener(OnContinueClicked);
+        if (tryAgainButton != null) tryAgainButton.onClick.RemoveListener(OnTryAgainClicked);
+    }
+
+    private void DetermineInitialCanvas()
+    {
+        bool isPremium = false;
+
+        if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+        {
+            isPremium = SaveManager.Instance.CurrentData.isPremiumSubscribed;
+        }
+
+        ShowCanvas(isPremium ? _subscribedCanvas : _subscriptionCanvas);
     }
 
     private void BuildStoreUI(List<Product> availableProducts)
     {
-        // Clear old UI items just in case this gets called twice
         foreach (Transform child in contentContainer)
         {
             Destroy(child.gameObject);
@@ -55,16 +86,33 @@ public class StoreUIManager : MonoBehaviour
     {
         Debug.Log($"[StoreUIManager] SUCCESS: Granted {product.definition.id} to player!");
 
-        if (SaveManager.Instance != null)
-        {
-            SaveManager.Instance.SetSubscriptionStatus(true);
-        }
-
-        // TODO: Update your UI to hide the "Buy" buttons since they are now subscribed
+        ShowCanvas(_paymentSuccessCanvas);
     }
 
     private void HandlePurchaseFailed(string productId, string reason)
     {
         Debug.LogWarning($"[StoreUIManager] FAILED: {productId} because {reason}");
+
+        ShowCanvas(_paymentFailedCanvas);
+    }
+
+    private void OnContinueClicked()
+    {
+        GameContext.Instance.SceneLoader.LoadScene(mainMenuSceneName);
+    }
+
+    private void OnTryAgainClicked()
+    {
+        ShowCanvas(_subscriptionCanvas);
+    }
+
+    private void ShowCanvas(GameObject targetCanvas)
+    {
+        if (_subscriptionCanvas != null) _subscriptionCanvas.SetActive(false);
+        if (_subscribedCanvas != null) _subscribedCanvas.SetActive(false);
+        if (_paymentSuccessCanvas != null) _paymentSuccessCanvas.SetActive(false);
+        if (_paymentFailedCanvas != null) _paymentFailedCanvas.SetActive(false);
+
+        if (targetCanvas != null) targetCanvas.SetActive(true);
     }
 }

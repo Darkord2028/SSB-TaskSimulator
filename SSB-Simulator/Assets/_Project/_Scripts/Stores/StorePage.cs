@@ -33,7 +33,6 @@ public class StorePage : MonoBehaviour
 
     private async void Awake()
     {
-        // 1. Enforce Singleton Pattern so Instance is not null
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -43,7 +42,6 @@ public class StorePage : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        // 2. Proceed with network setup
         await InitializeAsync();
     }
 
@@ -63,7 +61,6 @@ public class StorePage : MonoBehaviour
 
     private void HandlePurchaseSuccess(Product product)
     {
-        // The purchase went through OR was restored successfully!
         Debug.Log($"[StoreUIManager] SUCCESS: Granted {product.definition.id} to player!");
 
         // 2. Sync this to your LMS Backend so it's backed up to their Google Auth account
@@ -85,21 +82,15 @@ public class StorePage : MonoBehaviour
 #else
             options.SetEnvironmentName("production");
 #endif
-
-            // 1. Initialize Core Services
             await UnityServices.InitializeAsync(options);
 
-            // 2. Setup Receipt Validator
             InitializeReceiptValidator();
 
-            // 3. Obtain Store Controller & Bind Events
             _storeController = UnityIAPServices.StoreController();
             SubscribeIAPEvents();
 
-            // 4. Connect to platform store
             await _storeController.Connect();
 
-            // 5. Build and fetch product definitions
             List<ProductDefinition> products = useCatalog
                 ? BuildProductDefinitionsFromCatalog()
                 : BuildProductDefinitionsManually();
@@ -156,7 +147,6 @@ public class StorePage : MonoBehaviour
 
     private List<ProductDefinition> BuildProductDefinitionsManually()
     {
-        // Add manual product declarations here if useCatalog is false
         return new List<ProductDefinition>();
     }
 
@@ -442,7 +432,16 @@ public class StorePage : MonoBehaviour
     {
         Debug.Log($"[IAP] Granting entitlement for: {product.definition.id} ({product.definition.type})");
 
-        // Notify inventory, save systems, or UI listeners
+        if (SaveManager.Instance != null)
+        {
+            SaveManager.Instance.SetSubscriptionStatus(true);
+            Debug.Log("[IAP] SaveManager successfully notified of Premium status.");
+        }
+        else
+        {
+            Debug.LogError("[IAP] CRITICAL: SaveManager is NULL! The purchase cannot be saved.");
+        }
+        
         OnPurchaseSuccess?.Invoke(product);
     }
 

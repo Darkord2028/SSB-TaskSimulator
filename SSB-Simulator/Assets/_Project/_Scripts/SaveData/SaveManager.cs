@@ -35,11 +35,6 @@ namespace SSB
             LoadGame();
         }
 
-        private void Start()
-        {
-            Debug.LogError(CurrentData.isPremiumSubscribed);
-        }
-
         public void SaveGame()
         {
             try
