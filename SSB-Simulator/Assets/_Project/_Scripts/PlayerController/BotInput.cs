@@ -11,5 +11,15 @@ namespace SSB
         public bool PassItemPressed;
         public bool HintPressed;
         public bool TeleportPressed;
+
+        public void Reset()
+        {
+            JumpPressed = false;
+            TryPickUp = false;
+            TryPlace = false;
+            PassItemPressed = false;
+            HintPressed = false;
+            TeleportPressed = false;
+        }
     }
 }

@@ -1380,11 +1380,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[1].Rotation.value.z
-      value: 0.0015672465
+      value: 0.0015672456
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[2].Rotation.value.x
-      value: -0.0029273725
+      value: -0.0029273748
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[2].Rotation.value.z
@@ -1396,7 +1396,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[3].Rotation.value.x
-      value: 0.012972622
+      value: 0.012972615
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[3].Rotation.value.z
@@ -1404,11 +1404,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[4].Rotation.value.x
-      value: -0.08736364
+      value: -0.08736363
       objectReference: {fileID: 0}
     - target: {fileID: 5678375911980264071, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_Splines.Array.data[0].m_Knots.Array.data[4].Rotation.value.z
-      value: 0.025733396
+      value: 0.025733389
       objectReference: {fileID: 0}
     - target: {fileID: 6388173406098929538, guid: f908d97500a6cdb42a5b718caf8767cf, type: 3}
       propertyPath: m_LocalPosition.x

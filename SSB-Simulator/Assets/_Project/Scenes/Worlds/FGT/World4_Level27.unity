@@ -4947,6 +4947,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1138490992}
     m_Modifications:
+    - target: {fileID: 1961848819801467216, guid: 587504639b0a9f74288c453d499148be, type: 3}
+      propertyPath: isEndGoal
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4132117877824421694, guid: 587504639b0a9f74288c453d499148be, type: 3}
       propertyPath: m_LocalPosition.x
       value: 6.005
@@ -5041,6 +5045,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1118080961000898566, guid: 45a08efa50edd3a45823cf5dd2f67464, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1974588342710657525, guid: 45a08efa50edd3a45823cf5dd2f67464, type: 3}
       propertyPath: m_SizeDelta.x
       value: 0
       objectReference: {fileID: 0}

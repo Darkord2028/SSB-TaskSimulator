@@ -1120,6 +1120,11 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 2048
   groundCheck: {fileID: 3696044388244769692}
+  usePlankAssist: 0
+  plankMask:
+    serializedVersion: 2
+    m_Bits: 2048
+  edgePadding: 0.25
   carryLayerIndex: 1
   carryLayerBlendSpeed: 5
   hazardMask:

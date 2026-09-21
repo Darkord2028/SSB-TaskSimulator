@@ -115,14 +115,13 @@ public class StorePage : MonoBehaviour
 #if !UNITY_EDITOR && (UNITY_ANDROID || UNITY_IOS)
         try
         {
-            // TODO: Uncomment this later when Tangle files are generated!
-            /* 
             _validator = new CrossPlatformValidator(
                 GooglePlayTangle.Data(),
                 AppleTangle.Data(),
                 Application.identifier
             );
-            */
+
+            Debug.Log("[IAP] Receipt validator initialized successfully.");
         }
         catch (Exception ex)
         {
@@ -415,7 +414,7 @@ public class StorePage : MonoBehaviour
     private bool IsValidReceipt(string receipt)
     {
         if (string.IsNullOrEmpty(receipt)) return false;
-        if (_validator == null) return true; // Editor or platforms where validator isn't configured
+        if (_validator == null) return true;
 
         try
         {

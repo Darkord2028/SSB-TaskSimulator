@@ -65,6 +65,7 @@ namespace SSB
         private BotInput _currentInput;
         private BotInput _pendingInput;
         private CountdownTimer _hazardPanelTimer;
+        private bool _isHazardPanelActive;
 
         private bool isJumping;
         private float verticalVelocity;
@@ -73,7 +74,6 @@ namespace SSB
         private Vector3 targetMovementVelocity;
         private Vector3 flatMoveDirection;
         private Vector3 lastSafePosition;
-        private float safeGroundedTimer;
 
         private BotManager _botManager;
         private CharacterController characterController;
@@ -127,6 +127,13 @@ namespace SSB
             }
 
             lastSafePosition = transform.position;
+
+            isGrounded = CheckGrounded();
+
+            if (animator != null)
+            {
+                animator.SetBool(AnimIsGrounded, isGrounded);
+            }
         }
 
         private void Update()
@@ -175,30 +182,49 @@ namespace SSB
             _pendingInput.HintPressed = false;
             _pendingInput.TeleportPressed = false;
 
-            isGrounded = CheckGrounded();
+            // OPTIMIZATION: Stationary, unpossessed bots skip heavy ground sweeps and CC movement
+            bool isRestingUnpossessed = !IsPossessed && isGrounded && currentMovementVelocity.sqrMagnitude < 0.001f;
 
-            if (isGrounded && isJumping)
-                isJumping = false;
+            if (!isRestingUnpossessed)
+            {
+                isGrounded = CheckGrounded();
 
-            UpdateGravity(deltaTime);
+                if (isGrounded && isJumping)
+                    isJumping = false;
+
+                UpdateGravity(deltaTime);
+            }
 
             if (IsPossessed)
             {
                 CalculateMovement(deltaTime);
                 HandleRotation(deltaTime);
                 ProcessActions();
+                ApplyFinalMovement(deltaTime);
             }
             else
             {
                 _pendingInput.Movement = Vector2.zero;
                 moveAmount = 0f;
                 flatMoveDirection = Vector3.zero;
-                currentMovementVelocity = Vector3.MoveTowards(
-                    currentMovementVelocity, Vector3.zero, deceleration * deltaTime);
+
+                if (currentMovementVelocity.sqrMagnitude > 0.001f)
+                {
+                    currentMovementVelocity = Vector3.MoveTowards(
+                        currentMovementVelocity, Vector3.zero, deceleration * deltaTime);
+                    ApplyFinalMovement(deltaTime);
+                }
+                else if (!isGrounded)
+                {
+                    // Keep applying gravity/movement until they hit the floor
+                    ApplyFinalMovement(deltaTime);
+                }
             }
 
-            ApplyFinalMovement(deltaTime);
-            UpdateHazardPanel(deltaTime);
+            if (_isHazardPanelActive)
+            {
+                UpdateHazardPanel(deltaTime);
+            }
         }
 
         private void ProcessActions()
@@ -215,21 +241,10 @@ namespace SSB
                 }
             }
 
-            // Picks up if empty handed, drops on ground if holding
-            if (_currentInput.TryPickUp)
-                itemHandler?.TryPickupOrDrop();
-
-            // Places onto a target ONLY
-            if (_currentInput.TryPlace)
-                itemHandler?.TryPlaceItem();
-
-            if (_currentInput.PassItemPressed)
-                itemHandler?.TryPassItem();
-
-            if (_currentInput.HintPressed)
-            {
-                gameContext.HintSystem.UseHint();
-            }
+            if (_currentInput.TryPickUp) itemHandler?.TryPickupOrDrop();
+            if (_currentInput.TryPlace) itemHandler?.TryPlaceItem();
+            if (_currentInput.PassItemPressed) itemHandler?.TryPassItem();
+            if (_currentInput.HintPressed) gameContext.HintSystem.UseHint();
 
             if (_currentInput.TeleportPressed && teleportPosition != null)
             {
@@ -250,13 +265,6 @@ namespace SSB
                 groundCheck.position, groundCheckRadius, groundHitColliders, groundMask);
 
             return hitCount > 0 || characterController.isGrounded;
-        }
-
-        private bool CheckIfStandingOnItem()
-        {
-            int hitCount = Physics.OverlapSphereNonAlloc(
-                groundCheck.position, groundCheckRadius, itemHitColliders, itemMask);
-            return hitCount > 0;
         }
 
         private void UpdateGravity(float deltaTime)
@@ -331,6 +339,7 @@ namespace SSB
         private void RespawnAtSafePosition()
         {
             _hazardPanelTimer.Start(hazardPanelShowTime);
+            _isHazardPanelActive = true;
             if (_botManager != null) _botManager.ShowHazardTouchedPanel(true);
 
             characterController.enabled = false;
@@ -349,8 +358,11 @@ namespace SSB
         private void UpdateHazardPanel(float deltaTime)
         {
             _hazardPanelTimer.Tick(deltaTime);
-            if (_hazardPanelTimer.JustFinished && _botManager != null)
-                _botManager.ShowHazardTouchedPanel(false);
+            if (_hazardPanelTimer.JustFinished)
+            {
+                _isHazardPanelActive = false;
+                if (_botManager != null) _botManager.ShowHazardTouchedPanel(false);
+            }
         }
 
         #endregion
@@ -372,7 +384,6 @@ namespace SSB
         private void HandlePlaceTargetChanged(bool hasTarget)
         {
             if (!IsPossessed) return;
-
         }
 
         private void HandlePassTargetFound(BotController target)
@@ -392,13 +403,18 @@ namespace SSB
         private void UpdateAnimator()
         {
             if (animator == null) return;
+
             animator.SetFloat(AnimMoveY, moveAmount, 0.1f, Time.deltaTime);
             animator.SetBool(AnimIsGrounded, isGrounded);
 
             float targetWeight = (itemHandler != null && itemHandler.HasItem) ? 1f : 0f;
             float currentWeight = animator.GetLayerWeight(carryLayerIndex);
-            float newWeight = Mathf.MoveTowards(currentWeight, targetWeight, carryLayerBlendSpeed * Time.deltaTime);
-            animator.SetLayerWeight(carryLayerIndex, newWeight);
+
+            if (Mathf.Abs(currentWeight - targetWeight) > 0.001f)
+            {
+                float newWeight = Mathf.MoveTowards(currentWeight, targetWeight, carryLayerBlendSpeed * Time.deltaTime);
+                animator.SetLayerWeight(carryLayerIndex, newWeight);
+            }
         }
 
         #endregion
@@ -444,7 +460,6 @@ namespace SSB
             if (!IsPossessed) return;
             if (context.performed)
                 _pendingInput.HintPressed = true;
-
         }
 
         public void OnTeleportInput(InputAction.CallbackContext context)

@@ -126,9 +126,9 @@ namespace SSB
             return levelNumber <= CurrentData.highestUnlockedLevel;
         }
 
-        public float GetBestTime(int levelNumber)
+        public float GetBestTime(int levelNumber, int worldNumber)
         {
-            var record = CurrentData.GetLevelRecord(levelNumber);
+            var record = CurrentData.GetLevelRecord(levelNumber, worldNumber);
             return record != null ? record.bestTimeInSeconds : -1f;
         }
 

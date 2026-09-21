@@ -38,11 +38,11 @@ namespace SSB
 
         public bool isPremiumSubscribed = false;
 
-        public LevelRecord GetLevelRecord(int levelNumber)
+        public LevelRecord GetLevelRecord(int levelNumber, int worldNumber)
         {
             for (int i = 0; i < levels.Count; i++)
             {
-                if (levels[i].level == levelNumber)
+                if (levels[i].level == levelNumber && levels[i].world == worldNumber)
                     return levels[i];
             }
             return null;
@@ -50,7 +50,7 @@ namespace SSB
 
         public void SetLevelRecord(int world, int level, float completionTime, int hints)
         {
-            LevelRecord record = GetLevelRecord(level);
+            LevelRecord record = GetLevelRecord(level, world);
 
             if (record == null)
             {

@@ -36,7 +36,7 @@ namespace SSB
 
             if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
             {
-                LevelRecord record = SaveManager.Instance.CurrentData.GetLevelRecord(level);
+                LevelRecord record = SaveManager.Instance.CurrentData.GetLevelRecord(level, world);
 
                 bool isPremium = SaveManager.Instance.CurrentData.isPremiumSubscribed;
 
