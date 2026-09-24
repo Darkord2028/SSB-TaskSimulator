@@ -27,6 +27,7 @@ namespace SSB
         [SerializeField] private float groundCheckRadius = 0.35f;
         [SerializeField] private LayerMask groundMask;
         [SerializeField] private LayerMask itemMask;
+        [SerializeField] private LayerMask hazardMask;
         [SerializeField] private Transform groundCheck;
 
         [Header("Animation")]
@@ -34,7 +35,6 @@ namespace SSB
         [SerializeField] private float carryLayerBlendSpeed = 5f;
 
         [Header("Hazard & Respawn")]
-        [SerializeField] private LayerMask hazardMask;
         [SerializeField] private LayerMask checkpointMask;
         [SerializeField] private float hazardPanelShowTime = 1.0f;
         [SerializeField] private float respawnHeightOffset = 1.0f;
@@ -43,11 +43,7 @@ namespace SSB
         [SerializeField] private Transform cameraReference;
         [SerializeField] private Outline passOutline;
         [SerializeField] private Transform teleportPosition;
-
-        [Header("SoundEffects")]
         [SerializeField] private AudioClip jumpSoundEffect;
-
-        [Header("UI")]
         [SerializeField] private TextMeshProUGUI chestNumberText;
 
         [Header("Debug")]
@@ -83,7 +79,6 @@ namespace SSB
         private GameContext gameContext;
 
         private Collider[] groundHitColliders = new Collider[4];
-        private Collider[] itemHitColliders = new Collider[4];
 
         #region Unity Callbacks
 
@@ -98,9 +93,6 @@ namespace SSB
 
             itemHandler.OnItemPickedUp += HandleItemPickedUp;
             itemHandler.OnItemPlaced += HandleItemPlaced;
-
-            itemHandler.OnPlaceTargetChanged += HandlePlaceTargetChanged;
-
             itemHandler.OnPassTargetFound += HandlePassTargetFound;
             itemHandler.OnPassTargetLost += HandlePassTargetLost;
         }
@@ -109,9 +101,6 @@ namespace SSB
         {
             itemHandler.OnItemPickedUp -= HandleItemPickedUp;
             itemHandler.OnItemPlaced -= HandleItemPlaced;
-
-            itemHandler.OnPlaceTargetChanged -= HandlePlaceTargetChanged;
-
             itemHandler.OnPassTargetFound -= HandlePassTargetFound;
             itemHandler.OnPassTargetLost -= HandlePassTargetLost;
         }
@@ -127,7 +116,6 @@ namespace SSB
             }
 
             lastSafePosition = transform.position;
-
             isGrounded = CheckGrounded();
 
             if (animator != null)
@@ -145,13 +133,9 @@ namespace SSB
         private void OnTriggerEnter(Collider other)
         {
             if (((1 << other.gameObject.layer) & hazardMask) != 0)
-            {
                 RespawnAtSafePosition();
-            }
             else if (((1 << other.gameObject.layer) & checkpointMask) != 0)
-            {
                 lastSafePosition = transform.position;
-            }
         }
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
@@ -182,7 +166,6 @@ namespace SSB
             _pendingInput.HintPressed = false;
             _pendingInput.TeleportPressed = false;
 
-            // OPTIMIZATION: Stationary, unpossessed bots skip heavy ground sweeps and CC movement
             bool isRestingUnpossessed = !IsPossessed && isGrounded && currentMovementVelocity.sqrMagnitude < 0.001f;
 
             if (!isRestingUnpossessed)
@@ -197,9 +180,10 @@ namespace SSB
 
             if (IsPossessed)
             {
+                // Process Actions before Movement so we know if they are trying to Jump
+                ProcessActions();
                 CalculateMovement(deltaTime);
                 HandleRotation(deltaTime);
-                ProcessActions();
                 ApplyFinalMovement(deltaTime);
             }
             else
@@ -216,7 +200,6 @@ namespace SSB
                 }
                 else if (!isGrounded)
                 {
-                    // Keep applying gravity/movement until they hit the floor
                     ApplyFinalMovement(deltaTime);
                 }
             }
@@ -234,7 +217,7 @@ namespace SSB
                 isJumping = true;
                 verticalVelocity = jumpForce;
                 if (animator != null) animator.SetTrigger(AnimJump);
-                if (audioSource != null)
+                if (audioSource != null && jumpSoundEffect != null)
                 {
                     audioSource.clip = jumpSoundEffect;
                     audioSource.Play();
@@ -257,12 +240,89 @@ namespace SSB
 
         #endregion
 
-        #region Movement & Physics
+        #region Movement & Hazard Restrictor
+
+        private void CalculateMovement(float deltaTime)
+        {
+            if (cameraReference == null) return;
+
+            moveAmount = _currentInput.Movement.magnitude;
+            float targetSpeed = moveAmount > 0.01f ? (moveAmount > 0.5f ? runSpeed : walkSpeed) : 0f;
+            if (!isGrounded) targetSpeed *= airSpeedMultiplier;
+
+            Vector3 moveDirection = cameraReference.forward * _currentInput.Movement.y
+                                  + cameraReference.right * _currentInput.Movement.x;
+            moveDirection.y = 0f;
+
+            if (moveDirection.sqrMagnitude > 0.001f)
+                moveDirection.Normalize();
+
+            flatMoveDirection = moveDirection;
+            targetMovementVelocity = moveDirection * targetSpeed;
+
+            float accelRate = (targetMovementVelocity.sqrMagnitude > 0.01f) ? acceleration : deceleration;
+            if (!isGrounded) accelRate *= airControlMultiplier;
+
+            currentMovementVelocity = Vector3.MoveTowards(
+                currentMovementVelocity, targetMovementVelocity, accelRate * deltaTime);
+
+            // =========================================================
+            // UNIVERSAL HAZARD & EDGE AVOIDANCE
+            // =========================================================
+            // (!isJumping) ensures we do not block movement during a running jump
+            if (isGrounded && !isJumping)
+            {
+                Vector3 futureCenterPosition = transform.position + (currentMovementVelocity * deltaTime);
+
+                if (!IsCenterPositionSafe(futureCenterPosition))
+                {
+                    currentMovementVelocity = Vector3.zero;
+                }
+            }
+            // =========================================================
+
+            currentSpeed = currentMovementVelocity.magnitude;
+        }
+
+        /// <summary>
+        /// Drops a tiny sphere down from the player's future center point. 
+        /// Unsafe if it hits a Hazard mask, or if it hits nothing (the void).
+        /// </summary>
+        private bool IsCenterPositionSafe(Vector3 futureCenter)
+        {
+            Vector3 origin = futureCenter + (Vector3.up * 0.1f);
+            float checkDepth = characterController.stepOffset + 0.2f;
+
+            if (Physics.SphereCast(origin, 0.05f, Vector3.down, out RaycastHit hit, checkDepth, groundMask | itemMask | hazardMask))
+            {
+                if (((1 << hit.collider.gameObject.layer) & hazardMask) != 0)
+                    return false; // Hit hazard zone
+
+                return true; // Hit safe ground
+            }
+
+            return false; // Hit void (falling off edge)
+        }
+
+        private void HandleRotation(float deltaTime)
+        {
+            if (flatMoveDirection.sqrMagnitude < 0.01f) return;
+
+            Quaternion targetRotation = Quaternion.LookRotation(flatMoveDirection);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * deltaTime);
+        }
+
+        private void ApplyFinalMovement(float deltaTime)
+        {
+            Vector3 finalVelocity = currentMovementVelocity + Vector3.up * verticalVelocity;
+            characterController.Move(finalVelocity * deltaTime);
+        }
 
         private bool CheckGrounded()
         {
+            LayerMask validGround = groundMask | itemMask;
             int hitCount = Physics.OverlapSphereNonAlloc(
-                groundCheck.position, groundCheckRadius, groundHitColliders, groundMask);
+                groundCheck.position, groundCheckRadius, groundHitColliders, validGround);
 
             return hitCount > 0 || characterController.isGrounded;
         }
@@ -278,58 +338,6 @@ namespace SSB
                 verticalVelocity += gravity * deltaTime;
                 verticalVelocity = Mathf.Max(verticalVelocity, maxFallSpeed);
             }
-        }
-
-        private void CalculateMovement(float deltaTime)
-        {
-            if (cameraReference == null)
-            {
-                if (Camera.main != null) cameraReference = Camera.main.transform;
-                else { currentMovementVelocity = Vector3.zero; return; }
-            }
-
-            moveAmount = _currentInput.Movement.magnitude;
-
-            float targetSpeed = 0f;
-            if (moveAmount > 0.01f)
-                targetSpeed = moveAmount > 0.5f ? runSpeed : walkSpeed;
-
-            if (!isGrounded)
-                targetSpeed *= airSpeedMultiplier;
-
-            Vector3 moveDirection = cameraReference.forward * _currentInput.Movement.y
-                                  + cameraReference.right * _currentInput.Movement.x;
-            moveDirection.y = 0f;
-
-            if (moveDirection.sqrMagnitude > 0.001f)
-                moveDirection.Normalize();
-
-            flatMoveDirection = moveDirection;
-            targetMovementVelocity = moveDirection * targetSpeed;
-
-            float accelRate = (targetMovementVelocity.sqrMagnitude > 0.01f) ? acceleration : deceleration;
-
-            if (!isGrounded)
-                accelRate *= airControlMultiplier;
-
-            currentMovementVelocity = Vector3.MoveTowards(
-                currentMovementVelocity, targetMovementVelocity, accelRate * deltaTime);
-
-            currentSpeed = currentMovementVelocity.magnitude;
-        }
-
-        private void HandleRotation(float deltaTime)
-        {
-            if (flatMoveDirection.sqrMagnitude < 0.01f) return;
-
-            Quaternion targetRotation = Quaternion.LookRotation(flatMoveDirection);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * deltaTime);
-        }
-
-        private void ApplyFinalMovement(float deltaTime)
-        {
-            Vector3 finalVelocity = currentMovementVelocity + Vector3.up * verticalVelocity;
-            characterController.Move(finalVelocity * deltaTime);
         }
 
         #endregion
@@ -350,10 +358,7 @@ namespace SSB
             currentMovementVelocity = Vector3.zero;
         }
 
-        public void ResetSafePosition()
-        {
-            lastSafePosition = transform.position;
-        }
+        public void ResetSafePosition() => lastSafePosition = transform.position;
 
         private void UpdateHazardPanel(float deltaTime)
         {
@@ -369,32 +374,10 @@ namespace SSB
 
         #region Handle Events
 
-        private void HandleItemPickedUp(ItemBase item)
-        {
-            if (!IsPossessed) return;
-            _botManager?.SetPickupItemText("Drop");
-        }
-
-        private void HandleItemPlaced(ItemBase item)
-        {
-            if (!IsPossessed) return;
-            _botManager?.SetPickupItemText("Pick Up");
-        }
-
-        private void HandlePlaceTargetChanged(bool hasTarget)
-        {
-            if (!IsPossessed) return;
-        }
-
-        private void HandlePassTargetFound(BotController target)
-        {
-            _botManager?.TogglePassItemButton(true);
-        }
-
-        private void HandlePassTargetLost(BotController target)
-        {
-            _botManager?.TogglePassItemButton(false);
-        }
+        private void HandleItemPickedUp(ItemBase item) { if (IsPossessed) _botManager?.SetPickupItemText("Drop"); }
+        private void HandleItemPlaced(ItemBase item) { if (IsPossessed) _botManager?.SetPickupItemText("Pick Up"); }
+        private void HandlePassTargetFound(BotController target) { _botManager?.TogglePassItemButton(true); }
+        private void HandlePassTargetLost(BotController target) { _botManager?.TogglePassItemButton(false); }
 
         #endregion
 
@@ -423,50 +406,37 @@ namespace SSB
 
         public void OnMoveInput(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            _pendingInput.Movement = context.ReadValue<Vector2>();
+            if (IsPossessed) _pendingInput.Movement = context.ReadValue<Vector2>();
         }
 
         public void OnJumpInput(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            if (context.performed)
-                _pendingInput.JumpPressed = true;
+            if (IsPossessed && context.performed) _pendingInput.JumpPressed = true;
         }
 
         public void OnItemPickUp(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            if (context.performed)
-                _pendingInput.TryPickUp = true;
+            if (IsPossessed && context.performed) _pendingInput.TryPickUp = true;
         }
 
         public void OnItemPlace(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            if (context.performed)
-                _pendingInput.TryPlace = true;
+            if (IsPossessed && context.performed) _pendingInput.TryPlace = true;
         }
 
         public void OnItemPassInput(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            if (context.performed)
-                _pendingInput.PassItemPressed = true;
+            if (IsPossessed && context.performed) _pendingInput.PassItemPressed = true;
         }
 
         public void OnHintInput(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            if (context.performed)
-                _pendingInput.HintPressed = true;
+            if (IsPossessed && context.performed) _pendingInput.HintPressed = true;
         }
 
         public void OnTeleportInput(InputAction.CallbackContext context)
         {
-            if (!IsPossessed) return;
-            if (context.performed)
-                _pendingInput.TeleportPressed = true;
+            if (IsPossessed && context.performed) _pendingInput.TeleportPressed = true;
         }
 
         #endregion
@@ -479,14 +449,8 @@ namespace SSB
 
         public void RefreshUI()
         {
-            if (itemHandler.HasItem)
-            {
-                _botManager?.SetPickupItemText("Drop");
-            }
-            else
-            {
-                _botManager?.SetPickupItemText("Pick Up");
-            }
+            if (itemHandler.HasItem) _botManager?.SetPickupItemText("Drop");
+            else _botManager?.SetPickupItemText("Pick Up");
         }
 
         #endregion

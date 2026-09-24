@@ -1115,21 +1115,16 @@ MonoBehaviour:
   groundCheckRadius: 0.1
   groundMask:
     serializedVersion: 2
-    m_Bits: 3575
+    m_Bits: 11767
   itemMask:
     serializedVersion: 2
     m_Bits: 2048
-  groundCheck: {fileID: 3696044388244769692}
-  usePlankAssist: 0
-  plankMask:
-    serializedVersion: 2
-    m_Bits: 2048
-  edgePadding: 0.25
-  carryLayerIndex: 1
-  carryLayerBlendSpeed: 5
   hazardMask:
     serializedVersion: 2
     m_Bits: 1024
+  groundCheck: {fileID: 3696044388244769692}
+  carryLayerIndex: 1
+  carryLayerBlendSpeed: 5
   checkpointMask:
     serializedVersion: 2
     m_Bits: 8192
