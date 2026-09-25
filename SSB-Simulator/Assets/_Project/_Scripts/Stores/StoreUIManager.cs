@@ -19,6 +19,7 @@ public class StoreUIManager : MonoBehaviour
     [Header("Button References")]
     [SerializeField] private Button continueButton;
     [SerializeField] private Button tryAgainButton;
+    [SerializeField] private Button restorePurchaseButton;
 
     [Header("Scene Navigation")]
     [Tooltip("The exact name of the Main Menu scene in the Build Settings.")]
@@ -32,6 +33,8 @@ public class StoreUIManager : MonoBehaviour
 
         if (continueButton != null) continueButton.onClick.AddListener(OnContinueClicked);
         if (tryAgainButton != null) tryAgainButton.onClick.AddListener(OnTryAgainClicked);
+        if (restorePurchaseButton != null) restorePurchaseButton.onClick.AddListener(StorePage.Instance.RestorePurchases);
+
     }
 
     private void Start()
@@ -52,6 +55,7 @@ public class StoreUIManager : MonoBehaviour
 
         if (continueButton != null) continueButton.onClick.RemoveListener(OnContinueClicked);
         if (tryAgainButton != null) tryAgainButton.onClick.RemoveListener(OnTryAgainClicked);
+        if (restorePurchaseButton != null) restorePurchaseButton.onClick.RemoveListener(StorePage.Instance.RestorePurchases);
     }
 
     private void DetermineInitialCanvas()
