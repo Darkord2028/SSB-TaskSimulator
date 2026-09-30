@@ -102,11 +102,18 @@ public class StorePage : MonoBehaviour
             else
             {
                 Debug.LogWarning("[IAP] No products configured to fetch.");
+                SaveManager.Instance?.SetSubscriptionStatus(false);
             }
         }
         catch (Exception ex)
         {
-            Debug.LogError($"[IAP] Initialization failed: {ex.Message}");
+            Debug.LogError($"[IAP] Initialization failed (Offline or network error): {ex.Message}");
+
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.SetSubscriptionStatus(false);
+                Debug.Log("[IAP] Store unavailable offline. Premium features locked.");
+            }
         }
     }
 
