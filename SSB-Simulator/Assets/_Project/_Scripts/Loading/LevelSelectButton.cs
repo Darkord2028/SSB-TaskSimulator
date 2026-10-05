@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -20,11 +21,13 @@ namespace SSB
         [SerializeField] private int maxUnlockedLevels;
 
         [Header("Sprites")]
-        [SerializeField] private Sprite defaultSprite;
-        [SerializeField] private Sprite selectedSprite;
-        [SerializeField] private Sprite completedSprite;
+        [SerializeField] private Color defaultColor;
+        [SerializeField] private Color selectedColor;
+        [SerializeField] private Color completedColor;
+        [SerializeField] private Color lockedColor;
         [SerializeField] private Image lockImage;
         [SerializeField] private Image tickImage;
+        [SerializeField] private TextMeshProUGUI levelText;
 
         private Button _button;
         private Image _image;
@@ -79,28 +82,31 @@ namespace SSB
 
             if (buttonState == LevelSelectButtonState.Locked)
             {
-                _image.sprite = defaultSprite;
+                _image.color = lockedColor;
                 _button.interactable = false;
                 if (lockImage != null) lockImage.enabled = true;
                 if (tickImage != null) tickImage.enabled = false;
+                if (levelText != null) levelText.enabled = false;
             }
             else if (buttonState == LevelSelectButtonState.Unlocked)
             {
-                _image.sprite = defaultSprite;
+                _image.color = defaultColor;
                 _button.interactable = true;
                 if (lockImage != null) lockImage.enabled = false;
                 if (tickImage != null) tickImage.enabled = false;
+                if (levelText != null) levelText.enabled = true;
             }
             else if (buttonState == LevelSelectButtonState.Completed)
             {
-                _image.sprite = completedSprite;
+                _image.color = completedColor;
                 _button.interactable = true;
                 if (lockImage != null) lockImage.enabled = false;
                 if (tickImage != null) tickImage.enabled = true;
+                if (levelText != null) levelText.enabled = true;
             }
             else if (buttonState == LevelSelectButtonState.Selected)
             {
-                _image.sprite = selectedSprite;
+                _image.color = selectedColor;
                 if (lockImage != null) lockImage.enabled = false;
                 if (tickImage != null) tickImage.enabled = false;
             }
@@ -108,11 +114,12 @@ namespace SSB
 
         public void OnSelect(BaseEventData eventData)
         {
-            _image.sprite = selectedSprite;
+            _image.color = selectedColor;
             if (lockImage != null) lockImage.enabled = false;
             if (tickImage != null) tickImage.enabled = false;
 
             LevelLoader.Instance.SetLevel(world, level, this);
+            levelText.text = $"Level - {level}";
         }
 
         public void OnDeselect(BaseEventData eventData)

@@ -1,4 +1,5 @@
 using SSB;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,8 +7,10 @@ public class LevelLoader : MonoBehaviour
 {
     public static LevelLoader Instance { get; private set; }
 
-    [SerializeField] private Button loadLevelButton;
+    [SerializeField] private GameObject selectedLevelPanel;
     [SerializeField] private Button startGameButton;
+    [SerializeField] private Button skipBriefingButton;
+    [SerializeField] private TextMeshProUGUI selectedLevelText;
 
     private int _currentWorld;
     private int _currentLevel;
@@ -27,9 +30,16 @@ public class LevelLoader : MonoBehaviour
 
     private void Start()
     {
-        loadLevelButton.gameObject.SetActive(false);
+        selectedLevelPanel.SetActive(false);
 
         startGameButton.onClick.AddListener(LoadLevel);
+        skipBriefingButton.onClick.AddListener(LoadLevel);
+    }
+
+    private void OnDestroy()
+    {
+        startGameButton.onClick.RemoveListener(LoadLevel);
+        skipBriefingButton.onClick.RemoveListener(LoadLevel);
     }
 
     private void LoadLevel()
@@ -51,12 +61,13 @@ public class LevelLoader : MonoBehaviour
         _buttonState = selectButton.GetButtonState();
         _selectButton.SetButtonState(LevelSelectButtonState.Selected);
 
-        loadLevelButton.gameObject.SetActive(true);
+        selectedLevelPanel.SetActive(true);
+        selectedLevelText.text = $"Level - {level}";
     }
 
     public void EnableLoadLevelButton(bool enable)
     {
-        loadLevelButton.gameObject.SetActive(enable);
+        selectedLevelPanel.SetActive(enable);
     }
 
 }
