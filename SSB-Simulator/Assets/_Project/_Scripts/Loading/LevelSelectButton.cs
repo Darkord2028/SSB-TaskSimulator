@@ -27,7 +27,6 @@ namespace SSB
         [SerializeField] private Color lockedColor;
         [SerializeField] private Image lockImage;
         [SerializeField] private Image tickImage;
-        [SerializeField] private TextMeshProUGUI levelText;
 
         private Button _button;
         private Image _image;
@@ -86,7 +85,6 @@ namespace SSB
                 _button.interactable = false;
                 if (lockImage != null) lockImage.enabled = true;
                 if (tickImage != null) tickImage.enabled = false;
-                if (levelText != null) levelText.enabled = false;
             }
             else if (buttonState == LevelSelectButtonState.Unlocked)
             {
@@ -94,7 +92,6 @@ namespace SSB
                 _button.interactable = true;
                 if (lockImage != null) lockImage.enabled = false;
                 if (tickImage != null) tickImage.enabled = false;
-                if (levelText != null) levelText.enabled = true;
             }
             else if (buttonState == LevelSelectButtonState.Completed)
             {
@@ -102,7 +99,6 @@ namespace SSB
                 _button.interactable = true;
                 if (lockImage != null) lockImage.enabled = false;
                 if (tickImage != null) tickImage.enabled = true;
-                if (levelText != null) levelText.enabled = true;
             }
             else if (buttonState == LevelSelectButtonState.Selected)
             {
@@ -119,7 +115,6 @@ namespace SSB
             if (tickImage != null) tickImage.enabled = false;
 
             LevelLoader.Instance.SetLevel(world, level, this);
-            levelText.text = $"Level - {level}";
         }
 
         public void OnDeselect(BaseEventData eventData)

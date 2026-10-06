@@ -1333,7 +1333,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
-  sceneName: HomeScreen
+  sceneName: LoginScreen
 --- !u!114 &1499151564
 MonoBehaviour:
   m_ObjectHideFlags: 0

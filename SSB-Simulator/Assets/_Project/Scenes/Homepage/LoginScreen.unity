@@ -2852,6 +2852,7 @@ GameObject:
   - component: {fileID: 554440032}
   - component: {fileID: 554440031}
   - component: {fileID: 554440030}
+  - component: {fileID: 554440033}
   m_Layer: 5
   m_Name: Login_Button
   m_TagString: Untagged
@@ -2961,6 +2962,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 554440028}
   m_CullTransparentMesh: 1
+--- !u!114 &554440033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 554440028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: HomeScreen
 --- !u!1 &557488300
 GameObject:
   m_ObjectHideFlags: 0
@@ -8917,6 +8931,7 @@ GameObject:
   - component: {fileID: 1733849334}
   - component: {fileID: 1733849333}
   - component: {fileID: 1733849332}
+  - component: {fileID: 1733849335}
   m_Layer: 5
   m_Name: Login_Button
   m_TagString: Untagged
@@ -9026,6 +9041,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1733849330}
   m_CullTransparentMesh: 1
+--- !u!114 &1733849335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1733849330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea4eca13f26f6ef449c333620efeb6a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.LevelSceneButton
+  sceneName: HomeScreen
 --- !u!1 &1748301232
 GameObject:
   m_ObjectHideFlags: 0
@@ -9510,7 +9538,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Login
+  m_text: Register
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d34343ffb0e74764a996c2d02f613c7e, type: 2}
   m_sharedMaterial: {fileID: -3391874838325483117, guid: d34343ffb0e74764a996c2d02f613c7e, type: 2}

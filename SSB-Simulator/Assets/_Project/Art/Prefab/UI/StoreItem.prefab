@@ -778,7 +778,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a42f0146745f3d4c97f8c6c7b0ff426, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StoreItemUI
-  titleText: {fileID: 0}
+  titleText: {fileID: 7090269288527638683}
   descriptionText: {fileID: 0}
   priceText: {fileID: 0}
   buyButton: {fileID: 9208501298475444674}
