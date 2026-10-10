@@ -222,6 +222,35 @@ public class AuthManager : MonoBehaviour
         }
     }
 
+    public async Task<bool> SubmitLevelRun(string levelId, int durationMs, string uniqueRunId = "")
+    {
+        var payload = new LevelCompletePayload
+        {
+            level_id = levelId,
+            duration_ms = durationMs,
+            client_reference = uniqueRunId
+        };
+        string json = JsonUtility.ToJson(payload);
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/levels/complete", json))
+        {
+            request.SetRequestHeader("Authorization", $"Bearer {AuthManager.Instance.CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 201)
+            {
+                Debug.Log("[Network] Run submitted successfully!");
+                return true;
+            }
+
+            // Expected errors: 402 SUBSCRIPTION_REQUIRED, 422 IMPLAUSIBLE_DURATION
+            Debug.LogError($"[Network] Failed to submit run: {request.responseCode}");
+            return false;
+        }
+    }
+
     // --- JSON SERIALIZATION STRUCTS ---
     // These perfectly match the API payload and response expectations.
 
@@ -273,9 +302,9 @@ public class AuthManager : MonoBehaviour
     {
         public string category;
         public string ranked_by;
-        public LeaderboardEntry[] top_three; // Only populated on page 1[cite: 2]
+        public LeaderboardEntry[] top_three;
         public LeaderboardEntry[] entries;
-        public LeaderboardEntry me; // The current player's rank, or null if unranked[cite: 2]
+        public LeaderboardEntry me;
         public int page;
         public int per_page;
         public int total;
@@ -293,5 +322,13 @@ public class AuthManager : MonoBehaviour
         public int level;
         public int total_duration_ms;
         public int best_duration_ms;
+    }
+
+    [Serializable]
+    private struct LevelCompletePayload
+    {
+        public string level_id;
+        public int duration_ms;
+        public string client_reference;
     }
 }

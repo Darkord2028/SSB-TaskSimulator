@@ -1,16 +1,18 @@
 using System;
-using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace SSB
 {
     public class LevelResultReporter : MonoBehaviour
     {
+        [Header("Level Identification")]
         [SerializeField] private int world;
         [SerializeField] private int level;
+
+        [Tooltip("If your backend uses specific UUIDs for levels, paste it here. Otherwise, leave empty to auto-generate (e.g., 'PGT-1').")]
+        [SerializeField] private string specificApiLevelId = "";
 
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI levelShowText;
@@ -69,71 +71,76 @@ namespace SSB
 
         private void OnComplete()
         {
-            SendResult(true);
-            ReportLevelCompletion(world, level, Time.time - _startTime, _hintSystem != null ? _hintSystem.HintsUsed : 0);
+            if (_reported) return;
+
+            float completionTimeSeconds = Time.time - _startTime;
+            int hintsUsed = _hintSystem != null ? _hintSystem.HintsUsed : 0;
+
+            ReportLevelCompletion(completionTimeSeconds, hintsUsed);
         }
 
         private void OnLost()
         {
-            SendResult(false);
+            // The Game API only tracks successful completions for the leaderboard.
+            // We do not send failed runs to the server, but you can still handle local logic here.
+            Debug.Log("[LevelResultReporter] Level failed. No data sent to API.");
         }
 
-        public void ReportLevelCompletion(int world, int level, float completionTime, int hintsUsed)
+        private async void ReportLevelCompletion(float completionTimeSeconds, int hintsUsed)
         {
-            // Commit progress to disk
-            SaveManager.Instance.CompleteLevel(world, level, completionTime, hintsUsed);
-
-            // If an LMS email is configured, queue the REST API call
-            //string playerEmail = SaveManager.Instance.CurrentData.profile.email;
-            //if (!string.IsNullOrEmpty(playerEmail))
-            //{
-            //    SendResultsToLMS(playerEmail, levelNumber, completionTime, hintsUsed);
-            //}
-        }
-
-        private void SendResult(bool completed)
-        {
-            if (_reported) return;
             _reported = true;
 
-            var bridge = ReactBridge.Instance;
-            if (bridge == null) return;
+            // 1. Commit progress to local disk (unchanged)
+            SaveManager.Instance.CompleteLevel(world, level, completionTimeSeconds, hintsUsed);
 
-            var result = new LevelResult
+            // 2. Format Data for the Backend API
+            int durationMs = Mathf.RoundToInt(completionTimeSeconds * 1000f);
+            string levelId = GetApiLevelId();
+            string uniqueClientRef = System.Guid.NewGuid().ToString(); // Helps backend prevent duplicate submissions
+
+            // 3. Send to Server via AuthManager
+            if (AuthManager.Instance != null && !string.IsNullOrEmpty(AuthManager.Instance.CurrentBearerToken))
             {
-                userId = bridge.CurrentUser != null ? bridge.CurrentUser.userId : "",
-                world = world,
-                level = level,
-                completionTimeSeconds = Time.time - _startTime,
-                completed = completed,
-                hintsUsed = _hintSystem != null ? _hintSystem.HintsUsed : 0
-            };
+                Debug.Log($"[LevelResultReporter] Submitting Run: {levelId} in {durationMs}ms...");
+                bool success = await AuthManager.Instance.SubmitLevelRun(levelId, durationMs, uniqueClientRef);
 
-            bridge.SendLevelResult(result);
+                if (success)
+                {
+                    Debug.Log("[LevelResultReporter] Successfully posted to the live leaderboard!");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[LevelResultReporter] Not logged in! Run was saved locally but could not be sent to the leaderboard.");
+                // NOTE: If you implemented the offline queue in SaveManager, you would push the run to the queue here.
+            }
+        }
+
+        private string GetApiLevelId()
+        {
+            // If you pasted a strict UUID from the API Catalogue into the Inspector, use it.
+            if (!string.IsNullOrEmpty(specificApiLevelId))
+                return specificApiLevelId;
+
+            // Otherwise, combine the world string and level number (e.g., "PGT-1")
+            return $"{GetWorldCategoryCode()}-{level}";
+        }
+
+        private string GetWorldCategoryCode()
+        {
+            switch (world)
+            {
+                case 1: return "PGT";
+                case 2: return "HGT";
+                case 3: return "CT";
+                case 4: return "FGT";
+                default: return $"World{world}";
+            }
         }
 
         private void SetLevelText(TextMeshProUGUI TMPro)
         {
-            string worldName;
-            switch (world)
-            {
-                case 1:
-                    worldName = "PGT";
-                    break;
-                case 2:
-                    worldName = "HGT";
-                    break;
-                case 3:
-                    worldName = "CT";
-                    break;
-                case 4:
-                    worldName = "FGT";
-                    break;
-                default:
-                    worldName = $"World {world}";
-                    break;
-            }
-            TMPro.text = $"{worldName} - Level {level}";
+            TMPro.text = $"{GetWorldCategoryCode()} - Level {level}";
         }
 
         private void LoadNextLevel()

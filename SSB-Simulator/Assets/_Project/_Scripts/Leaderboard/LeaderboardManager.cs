@@ -31,8 +31,16 @@ public class LeaderboardManager : MonoBehaviour
     [Header("Prefabs")]
     [SerializeField] private LeaderboardRowUI rowPrefab;
 
-    // Cache to prevent re-fetching data if the user rapidly clicks between tabs
+    [Header("Boot Settings")]
+    [Tooltip("The category to load automatically on Start (e.g., PGT)")]
+    [SerializeField] private string defaultCategoryOnStart = "PGT";
+
     private HashSet<string> _loadedCategories = new HashSet<string>();
+
+    private void Start()
+    {
+        LoadCategoryData(defaultCategoryOnStart);
+    }
 
     /// <summary>
     /// Call this from your Tab Buttons' OnClick events in the Inspector.
