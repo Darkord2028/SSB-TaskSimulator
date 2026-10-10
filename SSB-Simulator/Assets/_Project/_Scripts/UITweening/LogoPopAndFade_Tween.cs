@@ -1,6 +1,7 @@
+using DG.Tweening;
+using SSB;
 using UnityEngine;
 using UnityEngine.Events;
-using DG.Tweening;
 
 [RequireComponent(typeof(CanvasGroup))]
 public class LogoPopAndFade_Tween : MonoBehaviour
@@ -82,5 +83,10 @@ public class LogoPopAndFade_Tween : MonoBehaviour
         _splashSequence?.Kill();
         transform.DOKill();
         if (_canvasGroup != null) _canvasGroup.DOKill();
+    }
+
+    public void LoadScene(string sceneName)
+    {
+        GameContext.Instance.SceneLoader.LoadScene(sceneName);
     }
 }
