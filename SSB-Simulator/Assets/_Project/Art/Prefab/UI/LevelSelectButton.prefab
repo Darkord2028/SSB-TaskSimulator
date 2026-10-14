@@ -509,4 +509,4 @@ MonoBehaviour:
   lockedColor: {r: 0.63529414, g: 0.63529414, b: 0.63529414, a: 1}
   lockImage: {fileID: 8211298605532135854}
   tickImage: {fileID: 136027476056283718}
-  levelText: {fileID: 0}
+  levelText: {fileID: 4529031045987384454}
