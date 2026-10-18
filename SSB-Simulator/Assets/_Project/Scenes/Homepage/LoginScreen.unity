@@ -4535,15 +4535,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: Train the tasks. Read the ground. Lead the group.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 12797ef22330c064e83a72b8c88bb394, type: 2}
-  m_sharedMaterial: {fileID: -6749038832838358149, guid: 12797ef22330c064e83a72b8c88bb394, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: de950dedf2d3aae44962a590b92253d9, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: e2965e6fda2cfb446afa13dd7cba8518, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4294376703
+  m_fontColor: {r: 1, g: 0.98874736, b: 0.9641509, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8147,8 +8147,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Train the tasks. Read the ground. Lead the group.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 12797ef22330c064e83a72b8c88bb394, type: 2}
-  m_sharedMaterial: {fileID: -6749038832838358149, guid: 12797ef22330c064e83a72b8c88bb394, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: de950dedf2d3aae44962a590b92253d9, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: e2965e6fda2cfb446afa13dd7cba8518, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -8214,7 +8214,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1155057087
@@ -10207,8 +10207,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Your GTO ground awaits
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: cf8049bb5fab075428ba44ab0d8c4863, type: 2}
-  m_sharedMaterial: {fileID: -6763805625950866043, guid: cf8049bb5fab075428ba44ab0d8c4863, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 1ae07de1d00d60b48a8bc5d8b00f034d, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ce60d6ef0653c7741b955af5dc90a7e1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -10274,7 +10274,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1462304335
@@ -11784,8 +11784,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Your GTO ground awaits
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: cf8049bb5fab075428ba44ab0d8c4863, type: 2}
-  m_sharedMaterial: {fileID: -6763805625950866043, guid: cf8049bb5fab075428ba44ab0d8c4863, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 1ae07de1d00d60b48a8bc5d8b00f034d, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ce60d6ef0653c7741b955af5dc90a7e1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -11851,7 +11851,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1585549447
@@ -13917,8 +13917,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Train the tasks. Read the ground. Lead the group.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 12797ef22330c064e83a72b8c88bb394, type: 2}
-  m_sharedMaterial: {fileID: -6749038832838358149, guid: 12797ef22330c064e83a72b8c88bb394, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: de950dedf2d3aae44962a590b92253d9, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: e2965e6fda2cfb446afa13dd7cba8518, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -13984,7 +13984,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1809684810
@@ -15648,8 +15648,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Your GTO ground awaits
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: cf8049bb5fab075428ba44ab0d8c4863, type: 2}
-  m_sharedMaterial: {fileID: -6763805625950866043, guid: cf8049bb5fab075428ba44ab0d8c4863, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 1ae07de1d00d60b48a8bc5d8b00f034d, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ce60d6ef0653c7741b955af5dc90a7e1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

@@ -604,8 +604,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Your SSB GTO Playground is ready
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 2e049d0b54a6c9744b46f2d8c711a9a4, type: 2}
-  m_sharedMaterial: {fileID: -4255107214422994428, guid: 2e049d0b54a6c9744b46f2d8c711a9a4, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: de950dedf2d3aae44962a590b92253d9, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: e2965e6fda2cfb446afa13dd7cba8518, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -868,8 +868,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Welcome, Cadet
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: d34343ffb0e74764a996c2d02f613c7e, type: 2}
-  m_sharedMaterial: {fileID: -3391874838325483117, guid: d34343ffb0e74764a996c2d02f613c7e, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 1ae07de1d00d60b48a8bc5d8b00f034d, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ce60d6ef0653c7741b955af5dc90a7e1, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

@@ -27,16 +27,39 @@ public class AuthManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 1. LMS LOGIN
-    /// Unity calls the Game API, which handles the LMS curl command securely.
-    /// Note: Returns 503 until the LMS endpoint is supplied by the backend team.
+    /// 1. LMS LOGIN (Direct Verification via x-api-key)
     /// </summary>
     public async Task<bool> LoginViaLMS(string identifier, string password)
     {
-        var payload = new LoginPayload { identifier = identifier, password = password };
-        string json = JsonUtility.ToJson(payload);
+        string url = "https://api.veerashrayaacademy.com/api/ext/v1/student/verify";
 
-        return await SendAuthRequest($"{BASE_URL}/auth/lms/login", json);
+        // Creates the JSON payload using the identifier and password
+        string json = $"{{\"username\":\"{identifier}\",\"password\":\"{password}\"}}";
+
+        using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
+        {
+            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new DownloadHandlerBuffer();
+
+            // Injecting the exact headers from your screenshot
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("x-api-key", "va_test_79d399ac2cd2a427f7dde9bed785bc1dcc7689b0f62469d4");
+            request.SetRequestHeader("accept", "*/*");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                // Optional: You could parse the JSON here to verify response.success == true
+                Debug.Log("[AuthManager] LMS Direct Login Successful!");
+                return true;
+            }
+
+            Debug.LogError($"[AuthManager] LMS Login Failed: {request.responseCode}\n{request.downloadHandler.text}");
+            return false;
+        }
     }
 
     /// <summary>

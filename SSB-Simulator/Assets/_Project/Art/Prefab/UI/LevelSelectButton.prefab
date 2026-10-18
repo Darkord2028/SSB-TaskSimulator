@@ -505,7 +505,7 @@ MonoBehaviour:
   maxUnlockedLevels: 2
   defaultColor: {r: 0.36078432, g: 0.03137255, b: 0.17254902, a: 1}
   selectedColor: {r: 0.8784314, g: 0.627451, b: 0.18039216, a: 1}
-  completedColor: {r: 0.56078434, g: 0.7019608, b: 0.60784316, a: 1}
+  completedColor: {r: 0, g: 0.5171423, b: 1, a: 0.39215687}
   lockedColor: {r: 0.63529414, g: 0.63529414, b: 0.63529414, a: 1}
   lockImage: {fileID: 8211298605532135854}
   tickImage: {fileID: 136027476056283718}
