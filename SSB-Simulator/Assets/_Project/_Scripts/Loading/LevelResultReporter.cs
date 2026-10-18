@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace SSB
@@ -18,6 +19,10 @@ namespace SSB
         [SerializeField] private TextMeshProUGUI levelShowText;
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Button[] restartLevelButtons;
+
+        [Header("Monetization")]
+        [Tooltip("The exact name of the scene to load if the next level is locked.")]
+        [SerializeField] private string subscriptionSceneName = "Subscription";
 
         private BotManager _botManager;
         private LevelGoal _levelGoal;
@@ -49,8 +54,19 @@ namespace SSB
 
             if (nextLevelButton != null)
             {
-                nextLevelButton.onClick.AddListener(LoadNextLevel);
+                int maxLevelInWorld = 30;
+
+                if (level >= maxLevelInWorld)
+                {
+                    nextLevelButton.gameObject.SetActive(false);
+                }
+                else
+                {
+                    nextLevelButton.gameObject.SetActive(true);
+                    nextLevelButton.onClick.AddListener(LoadNextLevel);
+                }
             }
+
             foreach (Button button in restartLevelButtons)
             {
                 if (button != null)
@@ -146,7 +162,26 @@ namespace SSB
         private void LoadNextLevel()
         {
             int nextLevel = level + 1;
-            GameContext.Instance.SceneLoader.LoadLevel(world, nextLevel);
+
+            bool isProgressionUnlocked = SaveManager.Instance.IsLevelUnlocked(nextLevel);
+            bool hasSubscription = SaveManager.Instance.CurrentData.isPremiumSubscribed;
+
+            bool isPremiumLevel = (world > 1 || nextLevel > 2);
+
+            if (isPremiumLevel && !hasSubscription)
+            {
+                Debug.Log($"[LevelResultReporter] Premium level {world}-{nextLevel} reached. Player not subscribed. Redirecting to paywall.");
+                GameContext.Instance.SceneLoader.LoadScene(subscriptionSceneName);
+            }
+            else if (isProgressionUnlocked)
+            {
+                Debug.Log($"[LevelResultReporter] Loading Next Level: {world}-{nextLevel}");
+                GameContext.Instance.SceneLoader.LoadLevel(world, nextLevel);
+            }
+            else
+            {
+                Debug.LogWarning($"[LevelResultReporter] Level {world}-{nextLevel} is locked by gameplay progression.");
+            }
         }
 
         private void RestartLevel()
@@ -155,5 +190,6 @@ namespace SSB
         }
 
         public int GetLevel() { return level; }
+        public int GetWorld() { return world; }
     }
 }
