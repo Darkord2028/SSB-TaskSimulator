@@ -110,11 +110,21 @@ public class BotManager : MonoBehaviour
         if (cinemachineInputAxisController != null && cinemachineInputAxisController.Controllers.Count >= 2)
         {
             var xCtrl = cinemachineInputAxisController.Controllers[0];
-            xCtrl.Input.Gain = config.xGain;
-            cinemachineInputAxisController.Controllers[0] = xCtrl;
-
             var yCtrl = cinemachineInputAxisController.Controllers[1];
-            yCtrl.Input.Gain = config.yGain;
+
+#if UNITY_EDITOR
+            // These values are ONLY applied when hitting Play inside the Unity Editor.
+            // (You will need to add editorXGain and editorYGain to your config class)
+            xCtrl.Input.Gain = config.xGain_Editor;
+            yCtrl.Input.Gain = config.yGain_Editor;
+#else
+    // These values are ONLY applied in the final build (e.g., on Android/iOS/PC)
+    xCtrl.Input.Gain = config.xGain;
+    yCtrl.Input.Gain = config.yGain;
+#endif
+
+            // Reassign the modified structs back to the controller array
+            cinemachineInputAxisController.Controllers[0] = xCtrl;
             cinemachineInputAxisController.Controllers[1] = yCtrl;
         }
 

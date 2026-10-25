@@ -24,6 +24,8 @@ namespace SSB
         [Header("Camera Settings")]
         public float xGain = 150f;
         public float yGain = 150f;
+        public float xGain_Editor = 1f;
+        public float yGain_Editor = 1f;
 
         [Header("Cinematic Settings")]
         public bool playIntroCinematic = true;
