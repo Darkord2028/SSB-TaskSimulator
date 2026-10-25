@@ -29,6 +29,7 @@ public class BotManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI infoPanelText;
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private TextMeshProUGUI timerDeductText;
+    [SerializeField] private GameObject jumpPanel;
     [SerializeField] private CinemachineCamera cinemachineCamera;
     [SerializeField] private LevelGoal _levelGoal;
 
@@ -237,6 +238,7 @@ public class BotManager : MonoBehaviour
 
     private void ExecuteGameplayActivation()
     {
+        jumpPanel.SetActive(false);
         if (_pendingRouteSelection)
         {
             _pendingRouteSelection = false;
