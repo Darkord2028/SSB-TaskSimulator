@@ -183,17 +183,6 @@
                 },
                 {
                     "name": "",
-                    "id": "4bf43f6b-7826-4ece-8782-24f2cea4ce7c",
-                    "path": "<Mouse>/delta",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Look",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "2eba7adc-0fe8-4fed-951a-7ff42e70c1d0",
                     "path": "<Keyboard>/q",
                     "interactions": "",
