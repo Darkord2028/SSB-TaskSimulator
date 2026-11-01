@@ -8775,6 +8775,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AuthUIManager
   sceneName: TapScreen
   profileSceneName: Profile
+  gameLoginPanel: {fileID: 62312133}
+  lmsLoginPanel: {fileID: 1623514282}
+  registrationPanel: {fileID: 1365903565}
   gameLoginIdentifier: {fileID: 550791286}
   gameLoginPassword: {fileID: 351060598}
   gameLoginEyeBtn: {fileID: 1147258343}

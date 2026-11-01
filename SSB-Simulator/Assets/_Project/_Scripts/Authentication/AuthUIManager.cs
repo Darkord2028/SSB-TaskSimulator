@@ -11,6 +11,11 @@ public class AuthUIManager : MonoBehaviour
     [SerializeField] private string sceneName; // Main Menu scene
     [SerializeField] private string profileSceneName = "ProfileScene"; // First-login profile scene
 
+    [Header("Panel Navigation")]
+    [SerializeField] private GameObject gameLoginPanel;
+    [SerializeField] private GameObject lmsLoginPanel;
+    [SerializeField] private GameObject registrationPanel;
+
     [Header("Game Login UI")]
     [SerializeField] private TMP_InputField gameLoginIdentifier;
     [SerializeField] private TMP_InputField gameLoginPassword;
@@ -341,13 +346,10 @@ public class AuthUIManager : MonoBehaviour
 
             if (success)
             {
-                SetStatus("Registration verified.");
-                if (string.IsNullOrWhiteSpace(AuthManager.Instance.CurrentBearerToken))
-                {
-                    SetStatus("Registration verified, but the API did not return a login token. Please sign in.");
-                    return;
-                }
-                ProceedToMainMenu();
+                // Registration/OTP verification is complete, but the player must log in explicitly.
+                // Do not route to ProfileScene or Main Menu from this method.
+                SetStatus("Registration successful! Please log in with your credentials.");
+                ShowGameLoginPanelAfterRegistration();
             }
             else
             {
@@ -365,6 +367,28 @@ public class AuthUIManager : MonoBehaviour
             if (registerBtn != null) registerBtn.interactable = true;
         }
     }
+
+
+   private void ShowGameLoginPanelAfterRegistration()
+{
+    if (registrationPanel != null)
+        registrationPanel.SetActive(false);
+
+    if (lmsLoginPanel != null)
+        lmsLoginPanel.SetActive(false);
+
+    if (gameLoginPanel != null)
+        gameLoginPanel.SetActive(true);
+    else
+        Debug.LogWarning(
+            "[AuthUIManager] Game Login Panel is not assigned in the Inspector.");
+
+    if (gameLoginIdentifier != null && regEmail != null)
+        gameLoginIdentifier.text = regEmail.text.Trim();
+
+    if (gameLoginPassword != null)
+        gameLoginPassword.text = string.Empty;
+}
 
     private void SetOtpFieldsInteractable(bool state)
     {
