@@ -9,7 +9,7 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Boot.unity
     guid: f8c7b784dbc61d3488958b2d55cd7785
   - enabled: 1
-    path: Assets/_Project/Scenes/Homepage/SplashScreen.unity
+    path: Assets/_Project/Scenes/Homepage/TapScreen.unity
     guid: 871df13cf6ae8cc408e1d1bf20380864
   - enabled: 1
     path: Assets/_Project/Scenes/Homepage/LoginScreen.unity
