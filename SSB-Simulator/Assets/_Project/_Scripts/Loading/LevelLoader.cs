@@ -32,27 +32,14 @@ public class LevelLoader : MonoBehaviour
     {
         selectedLevelPanel.SetActive(false);
 
-        if (startGameButton != null)
-        {
-            startGameButton.onClick.AddListener(LoadLevel);
-        }
-        if (skipBriefingButton != null)
-        {
-            skipBriefingButton.onClick.AddListener(LoadLevel);
-        }
-
+        startGameButton.onClick.AddListener(LoadLevel);
+        skipBriefingButton.onClick.AddListener(LoadLevel);
     }
 
     private void OnDestroy()
     {
-        if (startGameButton != null)
-        {
-            startGameButton.onClick.RemoveListener(LoadLevel);
-        }
-        if (skipBriefingButton != null)
-        {
-            skipBriefingButton.onClick.RemoveListener(LoadLevel);
-        }
+        startGameButton.onClick.RemoveListener(LoadLevel);
+        skipBriefingButton.onClick.RemoveListener(LoadLevel);
     }
 
     private void LoadLevel()

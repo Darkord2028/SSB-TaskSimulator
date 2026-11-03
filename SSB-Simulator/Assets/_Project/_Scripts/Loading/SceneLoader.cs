@@ -5,7 +5,14 @@ using UnityEngine.SceneManagement;
 
 namespace SSB
 {
-    public enum LoadState { Idle, FadingOut, Unloading, Loading, FadingIn }
+    public enum LoadState
+    {
+        Idle,
+        FadingOut,
+        Unloading,
+        Loading,
+        FadingIn
+    }
 
     public class SceneLoader : MonoBehaviour
     {
@@ -24,6 +31,7 @@ namespace SSB
         public event Action<string> OnLoadFailed;
 
         private string _currentLoadedScene;
+        private Coroutine _activeLoadCoroutine;
 
         private void Awake()
         {
@@ -33,20 +41,45 @@ namespace SSB
                 transitionCanvasGroup.blocksRaycasts = false;
             }
 
-            if (loadingIndicator != null)
-                loadingIndicator.SetActive(false);
+            SetLoadingIndicator(false);
         }
 
         public void LoadMenu()
         {
-            if (State != LoadState.Idle) return;
-            StartCoroutine(LoadSequence(menuSceneName));
+            if (State != LoadState.Idle)
+                return;
+
+            StartLoad(menuSceneName);
         }
 
         public void LoadScene(string sceneName)
-        {
-            StartCoroutine(LoadSequence(sceneName));
-        }
+{
+    if (State != LoadState.Idle)
+    {
+        Debug.LogWarning(
+            $"[SceneLoader] Already loading. State: {State}"
+        );
+        return;
+    }
+
+    if (string.IsNullOrWhiteSpace(sceneName))
+    {
+        Debug.LogError("[SceneLoader] Scene name is empty.");
+        return;
+    }
+
+    Scene targetScene = SceneManager.GetSceneByName(sceneName);
+
+    if (targetScene.IsValid() && targetScene.isLoaded)
+    {
+        Debug.LogWarning(
+            $"[SceneLoader] Scene '{sceneName}' is already loaded."
+        );
+        return;
+    }
+
+    StartLoad(sceneName);
+}
 
         public void LoadLevel(LevelAddress address)
         {
@@ -62,7 +95,7 @@ namespace SSB
                 return;
             }
 
-            StartCoroutine(LoadSequence(address.ToSceneName()));
+            StartLoad(address.ToSceneName());
         }
 
         public void LoadLevel(int world, int level)
@@ -72,119 +105,236 @@ namespace SSB
 
         public void UnloadCurrentLevel()
         {
-            if (State != LoadState.Idle || string.IsNullOrEmpty(_currentLoadedScene)) return;
-            StartCoroutine(UnloadSequence());
+            if (State != LoadState.Idle ||
+                string.IsNullOrEmpty(_currentLoadedScene))
+            {
+                return;
+            }
+
+            _activeLoadCoroutine = StartCoroutine(UnloadSequence());
         }
 
-        private IEnumerator LoadSequence(string sceneName)
+        private void StartLoad(string sceneName)
         {
-            State = LoadState.FadingOut;
-            OnLoadStarted?.Invoke();
-            SetLoadingIndicator(true);
-
-            float loadStartTime = Time.realtimeSinceStartup;
-
-            // Fade out
-            yield return FadeCoroutine(0f, 1f);
-
-            // Unload previous level if any
-            if (!string.IsNullOrEmpty(_currentLoadedScene))
+            if (string.IsNullOrWhiteSpace(sceneName))
             {
-                State = LoadState.Unloading;
-                yield return UnloadSceneCoroutine(_currentLoadedScene);
-                _currentLoadedScene = null;
+                OnLoadFailed?.Invoke("Scene name is empty.");
+                return;
             }
 
-            // Load new scene
-            State = LoadState.Loading;
-            LoadProgress = 0f;
-
-            AsyncOperation loadOp = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
-            if (loadOp == null)
-            {
-                State = LoadState.Idle;
-                SetLoadingIndicator(false);
-                yield return FadeCoroutine(1f, 0f);
-                OnLoadFailed?.Invoke($"Scene not found: {sceneName}");
-                yield break;
-            }
-
-            loadOp.allowSceneActivation = false;
-
-            while (loadOp.progress < 0.9f)
-            {
-                LoadProgress = loadOp.progress / 0.9f;
-                yield return null;
-            }
-
-            LoadProgress = 1f;
-            loadOp.allowSceneActivation = true;
-
-            yield return new WaitUntil(() => loadOp.isDone);
-
-            // Wait remaining time if load was too fast
-            float elapsed = Time.realtimeSinceStartup - loadStartTime;
-            if (elapsed < minimumLoadTime)
-                yield return new WaitForSecondsRealtime(minimumLoadTime - elapsed);
-
-            _currentLoadedScene = sceneName;
-            SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
-
-            // Fade in
-            State = LoadState.FadingIn;
-            SetLoadingIndicator(false);
-            yield return FadeCoroutine(1f, 0f);
-
-            State = LoadState.Idle;
-            OnLoadComplete?.Invoke();
+            _activeLoadCoroutine = StartCoroutine(LoadSequence(sceneName));
         }
+
+
+private IEnumerator LoadSequence(string sceneName)
+{
+    // Do not load a scene that is already loaded.
+    Scene targetScene = SceneManager.GetSceneByName(sceneName);
+
+    if (targetScene.IsValid() && targetScene.isLoaded)
+    {
+        Debug.LogWarning(
+            $"[SceneLoader] Scene '{sceneName}' is already loaded. " +
+            "Skipping duplicate load."
+        );
+
+        State = LoadState.Idle;
+        _activeLoadCoroutine = null;
+        yield break;
+    }
+
+    State = LoadState.FadingOut;
+    OnLoadStarted?.Invoke();
+    SetLoadingIndicator(true);
+
+    float loadStartTime = Time.realtimeSinceStartup;
+
+    yield return FadeCoroutine(0f, 1f);
+
+    if (!string.IsNullOrEmpty(_currentLoadedScene))
+    {
+        State = LoadState.Unloading;
+
+        yield return UnloadSceneCoroutine(_currentLoadedScene);
+
+        _currentLoadedScene = null;
+    }
+
+    State = LoadState.Loading;
+    LoadProgress = 0f;
+
+    AsyncOperation loadOperation =
+        SceneManager.LoadSceneAsync(
+            sceneName,
+            LoadSceneMode.Additive
+        );
+
+    if (loadOperation == null)
+    {
+        SetLoadingIndicator(false);
+        yield return FadeCoroutine(1f, 0f);
+
+        State = LoadState.Idle;
+        _activeLoadCoroutine = null;
+
+        OnLoadFailed?.Invoke(
+            $"Could not start loading scene: {sceneName}"
+        );
+
+        yield break;
+    }
+
+    loadOperation.allowSceneActivation = false;
+
+    while (loadOperation.progress < 0.9f)
+    {
+        LoadProgress = loadOperation.progress / 0.9f;
+        yield return null;
+    }
+
+    LoadProgress = 1f;
+    loadOperation.allowSceneActivation = true;
+
+    yield return new WaitUntil(() => loadOperation.isDone);
+
+    float elapsed = Time.realtimeSinceStartup - loadStartTime;
+
+    if (elapsed < minimumLoadTime)
+    {
+        yield return new WaitForSecondsRealtime(
+            minimumLoadTime - elapsed
+        );
+    }
+
+    _currentLoadedScene = sceneName;
+
+    Scene loadedScene = SceneManager.GetSceneByName(sceneName);
+
+    if (loadedScene.IsValid() && loadedScene.isLoaded)
+    {
+        SceneManager.SetActiveScene(loadedScene);
+    }
+
+    State = LoadState.FadingIn;
+    SetLoadingIndicator(false);
+
+    yield return FadeCoroutine(1f, 0f);
+
+    State = LoadState.Idle;
+    _activeLoadCoroutine = null;
+
+    OnLoadComplete?.Invoke();
+}
+
 
         private IEnumerator UnloadSequence()
         {
             State = LoadState.FadingOut;
+
             yield return FadeCoroutine(0f, 1f);
 
             State = LoadState.Unloading;
+
             yield return UnloadSceneCoroutine(_currentLoadedScene);
+
             _currentLoadedScene = null;
 
             State = LoadState.FadingIn;
+
             yield return FadeCoroutine(1f, 0f);
+
             State = LoadState.Idle;
+            _activeLoadCoroutine = null;
         }
 
         private IEnumerator UnloadSceneCoroutine(string sceneName)
         {
-            Scene scene = SceneManager.GetSceneByName(sceneName);
-            if (!scene.isLoaded) yield break;
+            if (string.IsNullOrEmpty(sceneName))
+                yield break;
 
-            AsyncOperation unloadOp = SceneManager.UnloadSceneAsync(scene);
-            if (unloadOp != null)
-                yield return unloadOp;
+            Scene scene = SceneManager.GetSceneByName(sceneName);
+
+            if (!scene.IsValid() || !scene.isLoaded)
+                yield break;
+
+            AsyncOperation unloadOperation =
+                SceneManager.UnloadSceneAsync(scene);
+
+            if (unloadOperation != null)
+                yield return unloadOperation;
         }
 
         private IEnumerator FadeCoroutine(float from, float to)
         {
-            if (transitionCanvasGroup == null) yield break;
+            // Unity objects can become destroyed during scene changes.
+            if (transitionCanvasGroup == null)
+            {
+                Debug.LogWarning(
+                    "[SceneLoader] Transition CanvasGroup is missing " +
+                    "or destroyed. Skipping fade animation."
+                );
 
-            transitionCanvasGroup.blocksRaycasts = true;
+                yield break;
+            }
+
+            CanvasGroup canvas = transitionCanvasGroup;
+
+            canvas.blocksRaycasts = true;
+
+            float duration = Mathf.Max(0f, fadeDuration);
+
+            if (duration <= 0f)
+            {
+                if (canvas != null)
+                {
+                    canvas.alpha = to;
+                    canvas.blocksRaycasts = to > 0.5f;
+                }
+
+                yield break;
+            }
+
             float elapsed = 0f;
 
-            while (elapsed < fadeDuration)
+            while (elapsed < duration)
             {
+                // Check again on every frame because the scene
+                // containing the CanvasGroup may have been unloaded.
+                if (canvas == null)
+                {
+                    Debug.LogWarning(
+                        "[SceneLoader] CanvasGroup was destroyed " +
+                        "during the fade. Stopping the fade safely."
+                    );
+
+                    yield break;
+                }
+
                 elapsed += Time.unscaledDeltaTime;
-                transitionCanvasGroup.alpha = Mathf.Lerp(from, to, elapsed / fadeDuration);
+
+                canvas.alpha = Mathf.Lerp(
+                    from,
+                    to,
+                    Mathf.Clamp01(elapsed / duration)
+                );
+
                 yield return null;
             }
 
-            transitionCanvasGroup.alpha = to;
-            transitionCanvasGroup.blocksRaycasts = (to > 0.5f);
+            // Check after the final yield as well.
+            if (canvas != null)
+            {
+                canvas.alpha = to;
+                canvas.blocksRaycasts = to > 0.5f;
+            }
         }
 
         private void SetLoadingIndicator(bool active)
         {
             if (loadingIndicator != null)
+            {
                 loadingIndicator.SetActive(active);
+            }
         }
     }
 }

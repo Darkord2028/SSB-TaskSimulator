@@ -24,8 +24,6 @@ MonoBehaviour:
   hintDuration: 5
   xGain: 200
   yGain: 150
-  xGain_Editor: 0.1
-  yGain_Editor: 1
   playIntroCinematic: 1
   introDuration: 8
   botButtonPrefab: {fileID: 468930085677239141, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
