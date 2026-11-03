@@ -173,9 +173,15 @@ public class profileUIManager : MonoBehaviour
         SetActive(nameDisplayText, !editing); SetActive(nameInput, editing);
         if (nameInput != null) nameInput.interactable = editing;
         SetActive(emailText, !editing); SetActive(emailInput, editing);
+ Backend-Merge-Test
         if (emailInput != null) { emailInput.interactable = !editing; emailInput.readOnly = !editing; }
         SetActive(mobileText, !editing); SetActive(mobileInput, editing);
         if (mobileInput != null) { mobileInput.interactable = !editing; mobileInput.readOnly = !editing; }
+
+        if (emailInput != null) { emailInput.interactable = editing; emailInput.readOnly = !editing; }
+        SetActive(mobileText, !editing); SetActive(mobileInput, editing);
+        if (mobileInput != null) { mobileInput.interactable = editing; mobileInput.readOnly = !editing; }
+ main
         SetActive(genderDisplayText, !editing); SetActive(genderDropdown, editing);
         if (genderDropdown != null) genderDropdown.interactable = editing;
         SetActive(deviceDisplayText, !editing); SetActive(deviceDropdown, editing);

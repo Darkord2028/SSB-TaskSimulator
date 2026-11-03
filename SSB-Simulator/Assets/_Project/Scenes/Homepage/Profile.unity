@@ -2921,8 +2921,12 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
+ Backend-Merge-Test
   m_IsActive: 0
---- !u!224 &363520755
+
+  m_IsActive: 1
+ main
+ !u!224 &363520755
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4509,8 +4513,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
+ Backend-Merge-Test
   m_fontSize: 28
   m_fontSizeBase: 28
+
+  m_fontSize: 31.14
+  m_fontSizeBase: 31.14
+main
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -6448,7 +6457,11 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
+Backend-Merge-Test
   m_Interactable: 0
+
+  m_Interactable: 1
+ main
   m_TargetGraphic: {fileID: 803616976}
   m_TextViewport: {fileID: 1604624873}
   m_TextComponent: {fileID: 1775540979}
@@ -8182,7 +8195,11 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
+Backend-Merge-Test
   m_Interactable: 0
+
+  m_Interactable: 1
+ main
   m_TargetGraphic: {fileID: 925810253}
   m_TextViewport: {fileID: 688964592}
   m_TextComponent: {fileID: 1646800083}

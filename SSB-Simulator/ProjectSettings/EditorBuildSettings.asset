@@ -9,8 +9,13 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Boot.unity
     guid: f8c7b784dbc61d3488958b2d55cd7785
   - enabled: 1
+ Backend-Merge-Test
     path: Assets/_Project/Scenes/Homepage/SplashScreen.unity
     guid: 4c2c8c244dbafa9448ac13c5a0418cc3
+
+    path: Assets/_Project/Scenes/Homepage/TapScreen.unity
+    guid: 871df13cf6ae8cc408e1d1bf20380864
+ main
   - enabled: 1
     path: Assets/_Project/Scenes/Homepage/LoginScreen.unity
     guid: a9c365fa004709a45ae82214ee307a31
