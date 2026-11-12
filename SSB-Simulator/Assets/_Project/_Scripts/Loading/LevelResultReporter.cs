@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -11,9 +13,6 @@ namespace SSB
         [Header("Level Identification")]
         [SerializeField] private int world;
         [SerializeField] private int level;
-
-        [Tooltip("If your backend uses specific UUIDs for levels, paste it here. Otherwise, leave empty to auto-generate (e.g., 'PGT-1').")]
-        [SerializeField] private string specificApiLevelId = "";
 
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI levelShowText;
@@ -29,6 +28,10 @@ namespace SSB
         private HintSystem _hintSystem;
         private float _startTime;
         private bool _reported;
+
+        // --- CATALOGUE CACHE ---
+        private const string BASE_URL = "https://gameapi.veerashrayaacademy.com/api/v1";
+        private static CatalogueResponse _cachedCatalogue; // Static ensures it only downloads once per session
 
         private void Awake()
         {
@@ -97,8 +100,6 @@ namespace SSB
 
         private void OnLost()
         {
-            // The Game API only tracks successful completions for the leaderboard.
-            // We do not send failed runs to the server, but you can still handle local logic here.
             Debug.Log("[LevelResultReporter] Level failed. No data sent to API.");
         }
 
@@ -106,18 +107,30 @@ namespace SSB
         {
             _reported = true;
 
-            // 1. Commit progress to local disk (unchanged)
+            // 1. Commit progress to local disk
             SaveManager.Instance.CompleteLevel(world, level, completionTimeSeconds, hintsUsed);
 
-            // 2. Format Data for the Backend API
-            int durationMs = Mathf.RoundToInt(completionTimeSeconds * 1000f);
-            string levelId = GetApiLevelId();
-            string uniqueClientRef = System.Guid.NewGuid().ToString(); // Helps backend prevent duplicate submissions
+            // 2. Ensure Catalogue is downloaded to map the UUID
+            await EnsureCatalogueLoaded();
 
-            // 3. Send to Server via AuthManager
+            string categoryCode = GetWorldCategoryCode();
+            string levelId = GetLevelUUID(categoryCode, level);
+
+            // Abort upload if mapping fails (prevents 422 errors)
+            if (string.IsNullOrEmpty(levelId))
+            {
+                Debug.LogWarning($"[LevelResultReporter] Run saved locally, but not uploaded. Could not find UUID for {categoryCode} Level {level}.");
+                return;
+            }
+
+            // 3. Format Data for the Backend API
+            int durationMs = Mathf.RoundToInt(completionTimeSeconds * 1000f);
+            string uniqueClientRef = System.Guid.NewGuid().ToString();
+
+            // 4. Send to Server via AuthManager
             if (AuthManager.Instance != null && !string.IsNullOrEmpty(AuthManager.Instance.CurrentBearerToken))
             {
-                Debug.Log($"[LevelResultReporter] Submitting Run: {levelId} in {durationMs}ms...");
+                Debug.Log($"[LevelResultReporter] Submitting Run: {categoryCode}-{level} ({levelId}) in {durationMs}ms...");
                 bool success = await AuthManager.Instance.SubmitLevelRun(levelId, durationMs, uniqueClientRef);
 
                 if (success)
@@ -128,19 +141,66 @@ namespace SSB
             else
             {
                 Debug.LogWarning("[LevelResultReporter] Not logged in! Run was saved locally but could not be sent to the leaderboard.");
-                // NOTE: If you implemented the offline queue in SaveManager, you would push the run to the queue here.
             }
         }
 
-        private string GetApiLevelId()
-        {
-            // If you pasted a strict UUID from the API Catalogue into the Inspector, use it.
-            if (!string.IsNullOrEmpty(specificApiLevelId))
-                return specificApiLevelId;
+        // --- CATALOGUE FETCHING & MAPPING METHODS ---
 
-            // Otherwise, combine the world string and level number (e.g., "PGT-1")
-            return $"{GetWorldCategoryCode()}-{level}";
+        private async Task<bool> EnsureCatalogueLoaded()
+        {
+            // If we already downloaded it this session, skip the network request
+            if (_cachedCatalogue != null) return true;
+
+            if (AuthManager.Instance == null || string.IsNullOrEmpty(AuthManager.Instance.CurrentBearerToken))
+            {
+                Debug.LogWarning("[LevelResultReporter] Cannot fetch catalogue to map UUIDs: Not logged in.");
+                return false;
+            }
+
+            using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/catalogue", "GET"))
+            {
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Accept", "application/json");
+                request.SetRequestHeader("Authorization", $"Bearer {AuthManager.Instance.CurrentBearerToken}");
+
+                var operation = request.SendWebRequest();
+                while (!operation.isDone) await Task.Yield();
+
+                if (request.responseCode == 200)
+                {
+                    _cachedCatalogue = JsonUtility.FromJson<CatalogueResponse>(request.downloadHandler.text);
+                    Debug.Log("[LevelResultReporter] Catalogue successfully downloaded and cached in memory.");
+                    return true;
+                }
+
+                Debug.LogError($"[LevelResultReporter] Failed to fetch catalogue to map UUIDs: {request.responseCode}");
+                return false;
+            }
         }
+
+        private string GetLevelUUID(string categoryCode, int levelNumber)
+        {
+            if (_cachedCatalogue == null || _cachedCatalogue.categories == null) return null;
+
+            foreach (var cat in _cachedCatalogue.categories)
+            {
+                if (cat.code != categoryCode) continue;
+
+                foreach (var diff in cat.difficulties)
+                {
+                    foreach (var lvl in diff.levels)
+                    {
+                        if (lvl.number == levelNumber)
+                        {
+                            return lvl.id;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        // --- UI & PROGRESSION METHODS ---
 
         private string GetWorldCategoryCode()
         {
@@ -191,5 +251,39 @@ namespace SSB
 
         public int GetLevel() { return level; }
         public int GetWorld() { return world; }
+
+        // --- JSON SERIALIZATION STRUCTS ---
+
+        [Serializable]
+        public class CatalogueResponse
+        {
+            public bool can_play_paid_levels;
+            public CatalogueCategory[] categories;
+        }
+
+        [Serializable]
+        public class CatalogueCategory
+        {
+            public string code;
+            public CatalogueDifficulty[] difficulties;
+        }
+
+        [Serializable]
+        public class CatalogueDifficulty
+        {
+            public string difficulty;
+            public CatalogueLevel[] levels;
+        }
+
+        [Serializable]
+        public class CatalogueLevel
+        {
+            public string id;
+            public int number;
+            public bool is_free;
+            public bool locked;
+            public bool completed;
+            public int best_duration_ms;
+        }
     }
 }

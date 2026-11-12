@@ -8,7 +8,7 @@ public class AuthManager : MonoBehaviour
 {
     public static AuthManager Instance { get; private set; }
 
-    // The live Game API host as specified in the Postman collection
+    // The live Game API host as specified in the Swagger/Postman documentation
     private const string BASE_URL = "https://gameapi.veerashrayaacademy.com/api/v1";
 
     public string CurrentBearerToken { get; private set; }
@@ -27,39 +27,15 @@ public class AuthManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 1. LMS LOGIN (Direct Verification via x-api-key)
+    /// 1. LMS LOGIN
+    /// Now correctly routed through the Game API to securely fetch the Game Token.
     /// </summary>
     public async Task<bool> LoginViaLMS(string identifier, string password)
     {
-        string url = "https://api.veerashrayaacademy.com/api/ext/v1/student/verify";
+        var payload = new LoginPayload { identifier = identifier, password = password };
+        string json = JsonUtility.ToJson(payload);
 
-        // Creates the JSON payload using the identifier and password
-        string json = $"{{\"username\":\"{identifier}\",\"password\":\"{password}\"}}";
-
-        using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
-        {
-            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-
-            // Injecting the exact headers from your screenshot
-            request.SetRequestHeader("Content-Type", "application/json");
-            request.SetRequestHeader("x-api-key", "va_test_79d399ac2cd2a427f7dde9bed785bc1dcc7689b0f62469d4");
-            request.SetRequestHeader("accept", "*/*");
-
-            var operation = request.SendWebRequest();
-            while (!operation.isDone) await Task.Yield();
-
-            if (request.responseCode == 200)
-            {
-                // Optional: You could parse the JSON here to verify response.success == true
-                Debug.Log("[AuthManager] LMS Direct Login Successful!");
-                return true;
-            }
-
-            Debug.LogError($"[AuthManager] LMS Login Failed: {request.responseCode}\n{request.downloadHandler.text}");
-            return false;
-        }
+        return await SendAuthRequest($"{BASE_URL}/auth/lms/login", json);
     }
 
     /// <summary>
@@ -129,14 +105,39 @@ public class AuthManager : MonoBehaviour
 
         using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/logout", "{}"))
         {
-            // Add the authorization header manually for this specific protected route
             request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
 
             var operation = request.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
 
-            CurrentBearerToken = null; // Clear local token regardless of server response
+            CurrentBearerToken = null;
             return request.result == UnityWebRequest.Result.Success;
+        }
+    }
+
+    /// <summary>
+    /// 6. REFRESH LMS ACCESS
+    /// Force-refreshes LMS course eligibility on app launch/resume.
+    /// </summary>
+    public async Task<bool> SyncLMSAccess()
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken)) return false;
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/me/lms/sync", "{}"))
+        {
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                Debug.Log("[AuthManager] LMS Access Sync Successful!");
+                return true;
+            }
+
+            Debug.LogError($"[AuthManager] LMS Sync Failed: {request.responseCode} - {request.downloadHandler.text}");
+            return false;
         }
     }
 
@@ -195,17 +196,27 @@ public class AuthManager : MonoBehaviour
             case 409 when code == "GAME_ACCOUNT_EXISTS":
                 Debug.LogWarning("[AuthManager] Account already exists. Direct them to Game Login.");
                 break;
+            case 409 when code == "ACCOUNT_LINK_CONFLICT":
+                Debug.LogError("[AuthManager] Account link conflict. Support needed to map LMS ID.");
+                break;
             case 404 when code == "ACCOUNT_NOT_FOUND":
                 Debug.LogWarning("[AuthManager] No account found. Direct them to Registration.");
                 break;
-            case 401 when code == "INVALID_CREDENTIALS":
+            case 401:
+                // Handles both INVALID_CREDENTIALS and LMS_INVALID_CREDENTIALS
                 Debug.LogError("[AuthManager] Wrong password.");
                 break;
             case 403 when code == "ACCOUNT_SUSPENDED":
                 Debug.LogError("[AuthManager] Account suspended. Contact support.");
                 break;
+            case 403 when code == "LMS_ACCOUNT_INACTIVE":
+                Debug.LogError("[AuthManager] LMS Account is inactive or blocked. Contact support.");
+                break;
             case 503 when code == "LMS_UNAVAILABLE":
-                Debug.LogWarning("[AuthManager] LMS verification endpoint is currently unreachable (Expected behavior until backend finishes LMS integration).");
+                Debug.LogWarning("[AuthManager] LMS verification endpoint is currently unreachable.");
+                break;
+            case 503 when code == "LMS_PROFILE_REQUIRED":
+                Debug.LogError("[AuthManager] Upstream error: LMS did not return no-course profile.");
                 break;
             case 503 when code == "OTP_UNAVAILABLE":
                 Debug.LogError("[AuthManager] SMS/Email provider down. Please retry.");
@@ -230,7 +241,7 @@ public class AuthManager : MonoBehaviour
         {
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Accept", "application/json");
-            request.SetRequestHeader("Authorization", $"Bearer {AuthManager.Instance.CurrentBearerToken}");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
 
             var operation = request.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
@@ -257,7 +268,7 @@ public class AuthManager : MonoBehaviour
 
         using (UnityWebRequest request = CreateRequest($"{BASE_URL}/levels/complete", json))
         {
-            request.SetRequestHeader("Authorization", $"Bearer {AuthManager.Instance.CurrentBearerToken}");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
 
             var operation = request.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
@@ -268,14 +279,13 @@ public class AuthManager : MonoBehaviour
                 return true;
             }
 
-            // Expected errors: 402 SUBSCRIPTION_REQUIRED, 422 IMPLAUSIBLE_DURATION
-            Debug.LogError($"[Network] Failed to submit run: {request.responseCode}");
+            // Un-hide the exact error message so you can see if it's anti-cheat (422) or missing sub (402)
+            Debug.LogError($"[Network] Failed to submit run: {request.responseCode} | Server says: {request.downloadHandler.text}");
             return false;
         }
     }
 
     // --- JSON SERIALIZATION STRUCTS ---
-    // These perfectly match the API payload and response expectations.
 
     [Serializable]
     private struct LoginPayload

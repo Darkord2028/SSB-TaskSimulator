@@ -1,13 +1,17 @@
 using SSB;
 using TMPro;
-using Unity.VectorGraphics;
 using UnityEngine;
 using UnityEngine.UI;
+using System.Threading.Tasks;
 
 public class AuthUIManager : MonoBehaviour
 {
     [Header("Scene Load")]
     [SerializeField] private string sceneName;
+
+    [Header("Feedback UI")]
+    [Tooltip("Assign a TextMeshProUGUI element here to show network status and errors to the player.")]
+    [SerializeField] private TextMeshProUGUI statusMessageText;
 
     [Header("Game Login UI")]
     [SerializeField] private TMP_InputField gameLoginIdentifier;
@@ -49,8 +53,8 @@ public class AuthUIManager : MonoBehaviour
         InitializeListeners();
         LoadSavedCredentials();
 
-        // Lock OTP fields and Register button until OTPs are generated
         SetOtpFieldsInteractable(false);
+        ShowStatusMessage("", Color.white); // Clear message on start
     }
 
     private void InitializeListeners()
@@ -60,7 +64,6 @@ public class AuthUIManager : MonoBehaviour
         lmsLoginBtn.onClick.AddListener(OnLmsLoginClicked);
 
         // --- REGISTRATION ACTIONS ---
-        // Both generate buttons call the same API endpoint to send both OTPs
         generateEmailOtpBtn.onClick.AddListener(OnGenerateOtpsClicked);
         generateMobileOtpBtn.onClick.AddListener(OnGenerateOtpsClicked);
         registerBtn.onClick.AddListener(OnRegisterClicked);
@@ -72,7 +75,6 @@ public class AuthUIManager : MonoBehaviour
         regConfirmEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(regConfirmPassword));
 
         // --- RESET PLACEHOLDERS ON TYPING ---
-        // When the user starts typing again, reset the placeholder to normal
         gameLoginIdentifier.onValueChanged.AddListener((val) => ResetPlaceholder(gameLoginIdentifier, "Email or Mobile"));
         gameLoginPassword.onValueChanged.AddListener((val) => ResetPlaceholder(gameLoginPassword, "Password"));
 
@@ -85,19 +87,23 @@ public class AuthUIManager : MonoBehaviour
     private async void OnGameLoginClicked()
     {
         gameLoginBtn.interactable = false;
+        ShowStatusMessage("Attempting Game Login...", Color.yellow);
 
-        bool success = await AuthManager.Instance.LoginViaGame(gameLoginIdentifier.text, gameLoginPassword.text);
+        string formattedIdentifier = FormatIdentifier(gameLoginIdentifier.text);
+
+        bool success = await AuthManager.Instance.LoginViaGame(formattedIdentifier, gameLoginPassword.text);
 
         if (success)
         {
+            ShowStatusMessage("Login Successful!", Color.green);
             HandleRememberMe(gameLoginRememberMe.isOn, gameLoginIdentifier.text, gameLoginPassword.text, "Game");
             ProceedToMainMenu();
         }
         else
         {
             gameLoginBtn.interactable = true;
+            ShowStatusMessage("Game Login Failed. Check credentials.", Color.red);
 
-            // Trigger the red error state on both fields
             ShowLoginError(gameLoginIdentifier);
             ShowLoginError(gameLoginPassword);
         }
@@ -106,19 +112,23 @@ public class AuthUIManager : MonoBehaviour
     private async void OnLmsLoginClicked()
     {
         lmsLoginBtn.interactable = false;
+        ShowStatusMessage("Attempting LMS Login...", Color.yellow);
 
-        bool success = await AuthManager.Instance.LoginViaLMS(lmsLoginIdentifier.text, lmsLoginPassword.text);
+        string formattedIdentifier = FormatIdentifier(lmsLoginIdentifier.text);
+
+        bool success = await AuthManager.Instance.LoginViaLMS(formattedIdentifier, lmsLoginPassword.text);
 
         if (success)
         {
+            ShowStatusMessage("LMS Login Successful!", Color.green);
             HandleRememberMe(lmsLoginRememberMe.isOn, lmsLoginIdentifier.text, lmsLoginPassword.text, "LMS");
             ProceedToMainMenu();
         }
         else
         {
             lmsLoginBtn.interactable = true;
+            ShowStatusMessage("LMS Login Failed. Check credentials.", Color.red);
 
-            // Trigger the red error state on both fields
             ShowLoginError(lmsLoginIdentifier);
             ShowLoginError(lmsLoginPassword);
         }
@@ -133,37 +143,42 @@ public class AuthUIManager : MonoBehaviour
         // Basic local validation before hitting the server
         if (string.IsNullOrEmpty(regFullName.text) || string.IsNullOrEmpty(regEmail.text) || string.IsNullOrEmpty(regMobile.text))
         {
-            Debug.LogError("Please fill in Name, Email, and Mobile before generating OTPs.");
+            ShowStatusMessage("Please fill in Name, Email, and Mobile first.", Color.red);
             return;
         }
 
         if (regPassword.text != regConfirmPassword.text)
         {
-            Debug.LogError("Passwords do not match.");
+            ShowStatusMessage("Passwords do not match.", Color.red);
             return;
         }
 
         generateEmailOtpBtn.interactable = false;
         generateMobileOtpBtn.interactable = false;
+        ShowStatusMessage("Requesting OTPs from server...", Color.yellow);
+
+        string formattedMobile = FormatIdentifier(regMobile.text);
+        string formattedEmail = regEmail.text.Trim();
 
         // Calls AuthManager. The server checks for duplicates and fires both SMS and Email codes.
         string regId = await AuthManager.Instance.Register(
             regFullName.text,
-            regEmail.text,
-            regMobile.text,
+            formattedEmail,
+            formattedMobile,
             regPassword.text
         );
 
         if (!string.IsNullOrEmpty(regId))
         {
             _currentRegistrationId = regId;
-            Debug.Log("OTPs Sent Successfully! Please check email and phone.");
+            ShowStatusMessage("OTPs Sent! Please check your email and phone.", Color.green);
             SetOtpFieldsInteractable(true);
         }
         else
         {
             generateEmailOtpBtn.interactable = true;
             generateMobileOtpBtn.interactable = true;
+            ShowStatusMessage("Failed to send OTPs. Wait 60s and try again.", Color.red);
         }
     }
 
@@ -172,6 +187,7 @@ public class AuthUIManager : MonoBehaviour
         if (string.IsNullOrEmpty(_currentRegistrationId)) return;
 
         registerBtn.interactable = false;
+        ShowStatusMessage("Verifying codes...", Color.yellow);
 
         bool success = await AuthManager.Instance.VerifyRegistration(
             _currentRegistrationId,
@@ -181,13 +197,13 @@ public class AuthUIManager : MonoBehaviour
 
         if (success)
         {
-            Debug.Log("Registration Complete! Logging in...");
+            ShowStatusMessage("Registration Complete! Entering game...", Color.green);
             ProceedToMainMenu();
         }
         else
         {
             registerBtn.interactable = true;
-            Debug.LogError("Failed to verify OTPs. Please try again.");
+            ShowStatusMessage("Incorrect OTPs. Please check and try again.", Color.red);
         }
     }
 
@@ -200,7 +216,20 @@ public class AuthUIManager : MonoBehaviour
 
     #endregion
 
-    #region Helper Methods (Password Visiblity & Remember Me)
+    #region Helper Methods (Feedback, Password Visibility & Remember Me)
+
+    private void ShowStatusMessage(string message, Color color)
+    {
+        if (statusMessageText != null)
+        {
+            statusMessageText.text = message;
+            statusMessageText.color = color;
+        }
+        else
+        {
+            Debug.LogWarning($"[AuthUIManager] Status Message: {message}");
+        }
+    }
 
     private void TogglePasswordVisibility(TMP_InputField inputField)
     {
@@ -215,13 +244,11 @@ public class AuthUIManager : MonoBehaviour
             inputField.contentType = TMP_InputField.ContentType.Password;
         }
 
-        // Forces TMPro to re-render the text with or without the asterisks
         inputField.ForceLabelUpdate();
     }
 
     private void HandleRememberMe(bool isRemembered, string identifier, string password, string prefix)
     {
-        // Tokens expire in 24 hours with no refresh endpoint, so we store credentials locally to auto-fill.
         if (isRemembered)
         {
             PlayerPrefs.SetString($"{prefix}_Auth_ID", identifier);
@@ -239,7 +266,6 @@ public class AuthUIManager : MonoBehaviour
 
     private void LoadSavedCredentials()
     {
-        // Load Game Login
         if (PlayerPrefs.GetInt("Game_Auth_Remember", 0) == 1)
         {
             gameLoginRememberMe.isOn = true;
@@ -247,7 +273,6 @@ public class AuthUIManager : MonoBehaviour
             gameLoginPassword.text = PlayerPrefs.GetString("Game_Auth_Pass", "");
         }
 
-        // Load LMS Login
         if (PlayerPrefs.GetInt("LMS_Auth_Remember", 0) == 1)
         {
             lmsLoginRememberMe.isOn = true;
@@ -261,20 +286,13 @@ public class AuthUIManager : MonoBehaviour
         GameContext.Instance.SceneLoader.LoadScene(sceneName);
     }
 
-    #endregion
-
-    #region Extra Methods
-
     private void ShowLoginError(TMP_InputField field)
     {
-        // 1. Clear whatever the user typed
         field.text = "";
-
-        // 2. Grab the placeholder and change it to red text
         if (field.placeholder as TextMeshProUGUI != null)
         {
             TextMeshProUGUI placeholder = (TextMeshProUGUI)field.placeholder;
-            placeholder.text = "Wrong Credentials, Try Again!";
+            placeholder.text = "Wrong Credentials!";
             placeholder.color = Color.red;
         }
     }
@@ -285,10 +303,30 @@ public class AuthUIManager : MonoBehaviour
         {
             TextMeshProUGUI placeholder = (TextMeshProUGUI)field.placeholder;
             placeholder.text = originalText;
-
-            // Revert to standard TMPro placeholder color (Dark gray, 50% opacity)
             placeholder.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
         }
+    }
+
+    private string FormatIdentifier(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return input;
+
+        input = input.Trim();
+
+        // 1. If it's an email, return it exactly as is
+        if (input.Contains("@")) return input;
+
+        // 2. If it already starts with a '+', the user typed their own country code
+        if (input.StartsWith("+")) return input;
+
+        // 3. If they typed '91' but forgot the '+', just prepend the '+'
+        if (input.StartsWith("91") && input.Length >= 12)
+        {
+            return "+" + input;
+        }
+
+        // 4. Otherwise, assume it is a standard 10-digit local number and add +91
+        return "+91" + input;
     }
 
     #endregion
