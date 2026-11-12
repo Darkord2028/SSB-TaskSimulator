@@ -12,6 +12,7 @@ namespace SSB
         [Header("Debug Options")]
         [Tooltip("Check this to wipe all save data when the game boots.")]
         [SerializeField] private bool clearSaveOnStart = false;
+        public bool unlockAllLevels = false;
 
         private string SaveFilePath => Path.Combine(Application.persistentDataPath, "ssb_save_data.json");
 

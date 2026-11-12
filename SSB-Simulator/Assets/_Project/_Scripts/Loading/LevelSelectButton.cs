@@ -41,7 +41,7 @@ namespace SSB
             {
                 LevelRecord record = SaveManager.Instance.CurrentData.GetLevelRecord(level, world);
 
-                bool isPremium = SaveManager.Instance.CurrentData.isPremiumSubscribed;
+                bool isPremium = SaveManager.Instance.CurrentData.isPremiumSubscribed || SaveManager.Instance.unlockAllLevels;
 
                 bool isFreeLevel = (level <= maxUnlockedLevels);
 
