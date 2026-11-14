@@ -285,6 +285,200 @@ public class AuthManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// FORGOT PASSWORD - STEP 1 (Request OTP)
+    /// </summary>
+    public async Task<string> RequestPasswordReset(string channel, string identifier)
+    {
+        var payload = new ForgotPasswordPayload { channel = channel, identifier = identifier };
+        string json = JsonUtility.ToJson(payload);
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/password/forgot", json))
+        {
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 202)
+            {
+                var response = JsonUtility.FromJson<ForgotPasswordResponse>(request.downloadHandler.text);
+                return response.reset_id;
+            }
+
+            HandleErrorResponse(request);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// FORGOT PASSWORD - STEP 2 (Verify OTP & Reset)
+    /// </summary>
+    public async Task<bool> ConfirmPasswordReset(string resetId, string otp, string password)
+    {
+        var payload = new ResetPasswordPayload
+        {
+            otp = otp,
+            password = password,
+            password_confirmation = password
+        };
+        string json = JsonUtility.ToJson(payload);
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/password/{resetId}/reset", json))
+        {
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                // The backend API revokes all tokens on a successful password reset.
+                // We clear our local token so the user is forced to log in again.
+                CurrentBearerToken = null;
+                Debug.Log("[AuthManager] Password reset successfully!");
+                return true;
+            }
+
+            HandleErrorResponse(request);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// FORGOT PASSWORD - RESEND OTP
+    /// </summary>
+    public async Task<string> ResendPasswordResetOtp(string resetId)
+    {
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/password/{resetId}/resend", "{}"))
+        {
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 202)
+            {
+                var response = JsonUtility.FromJson<ForgotPasswordResponse>(request.downloadHandler.text);
+                return response.reset_id;
+            }
+
+            HandleErrorResponse(request);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// GET /me - Fetch the current player's profile (including email, mobile, and gender)
+    /// </summary>
+    public async Task<PlayerProfileData> GetPlayerProfile()
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
+
+        using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me", "GET"))
+        {
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Accept", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                var response = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+                return response.data;
+            }
+
+            HandleErrorResponse(request);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// PATCH /me - Update the player's gender
+    /// </summary>
+    public async Task<bool> UpdatePlayerGender(string gender)
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken)) return false;
+
+        // The API strictly requires the JSON literal `null` (not a string) to clear the gender.
+        // We construct the JSON manually here because Unity's JsonUtility struggles to serialize null strings.
+        string json = string.IsNullOrEmpty(gender) || gender.ToLower() == "null"
+            ? "{\"gender\": null}"
+            : $"{{\"gender\": \"{gender.ToLower()}\"}}";
+
+        using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me", "PATCH"))
+        {
+            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("Accept", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                Debug.Log("[AuthManager] Profile updated successfully.");
+                return true;
+            }
+
+            HandleErrorResponse(request);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// GET /me/stats - Fetch overall stats, categories, best times, and ranks.
+    /// </summary>
+    public async Task<PlayerStatsResponse> GetPlayerStats()
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
+
+        using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me/stats", "GET"))
+        {
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Accept", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                return JsonUtility.FromJson<PlayerStatsResponse>(request.downloadHandler.text);
+            }
+
+            Debug.LogError($"[AuthManager] Failed to fetch stats: {request.responseCode}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// GET /me/access - Check if paid levels are unlocked and when the subscription expires.
+    /// </summary>
+    public async Task<PlayerAccessData> GetMyAccess()
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
+
+        using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me/access", "GET"))
+        {
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Accept", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                var response = JsonUtility.FromJson<PlayerAccessResponse>(request.downloadHandler.text);
+                return response.access;
+            }
+
+            Debug.LogError($"[AuthManager] Failed to fetch access: {request.responseCode}");
+            return null;
+        }
+    }
+
     // --- JSON SERIALIZATION STRUCTS ---
 
     [Serializable]
@@ -363,5 +557,97 @@ public class AuthManager : MonoBehaviour
         public string level_id;
         public int duration_ms;
         public string client_reference;
+    }
+
+    [Serializable]
+    private struct ForgotPasswordPayload
+    {
+        public string channel;
+        public string identifier;
+    }
+
+    [Serializable]
+    private struct ResetPasswordPayload
+    {
+        public string otp;
+        public string password;
+        public string password_confirmation;
+    }
+
+    [Serializable]
+    private class ForgotPasswordResponse
+    {
+        public string reset_id;
+        public string message;
+    }
+
+    [Serializable]
+    public class PlayerProfileResponse
+    {
+        public PlayerProfileData data;
+    }
+
+    [Serializable]
+    public class PlayerProfileData
+    {
+        public string id;
+        public string name;
+        public string email;
+        public string mobile;
+        public string source;
+        public string status;
+        public string gender;
+        public bool lms_linked;
+
+        public string created_at;
+    }
+
+    [Serializable]
+    public class PlayerStatsResponse
+    {
+        public StatsCategory[] categories;
+        public StatsTotals totals;
+    }
+
+    [Serializable]
+    public class StatsCategory
+    {
+        public string code;
+        public string name;
+        public int levels_cleared;
+        public int best_duration_ms;
+        public int total_duration_ms;
+        public string rank; // Using string because JSON null rank breaks Unity's default int parser
+        public FurthestLevel furthest;
+    }
+
+    [Serializable]
+    public class FurthestLevel
+    {
+        public string difficulty;
+        public int number;
+    }
+
+    [Serializable]
+    public class StatsTotals
+    {
+        public int levels_cleared;
+        public int best_duration_ms;
+    }
+
+    [Serializable]
+    public class PlayerAccessResponse
+    {
+        public PlayerAccessData access;
+    }
+
+    [Serializable]
+    public class PlayerAccessData
+    {
+        public string state;
+        public bool can_play_paid_levels;
+        public string valid_until; // This is the ISO-8601 timestamp string
+        public string source;
+        public string plan_name;
     }
 }

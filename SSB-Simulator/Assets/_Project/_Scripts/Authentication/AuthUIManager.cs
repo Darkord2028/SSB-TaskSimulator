@@ -97,6 +97,7 @@ public class AuthUIManager : MonoBehaviour
         {
             ShowStatusMessage("Login Successful!", Color.green);
             HandleRememberMe(gameLoginRememberMe.isOn, gameLoginIdentifier.text, gameLoginPassword.text, "Game");
+            await SaveManager.Instance.SyncWithServer();
             ProceedToMainMenu();
         }
         else
@@ -122,6 +123,7 @@ public class AuthUIManager : MonoBehaviour
         {
             ShowStatusMessage("LMS Login Successful!", Color.green);
             HandleRememberMe(lmsLoginRememberMe.isOn, lmsLoginIdentifier.text, lmsLoginPassword.text, "LMS");
+            await SaveManager.Instance.SyncWithServer();
             ProceedToMainMenu();
         }
         else

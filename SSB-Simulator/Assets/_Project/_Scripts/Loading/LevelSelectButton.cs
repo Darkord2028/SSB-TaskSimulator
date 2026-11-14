@@ -32,40 +32,31 @@ namespace SSB
         private Button _button;
         private Image _image;
 
-        private void Start()
+        private void OnEnable()
         {
             _button = GetComponent<Button>();
             _image = GetComponent<Image>();
 
-            if (SaveManager.Instance != null && SaveManager.Instance.CurrentData != null)
+            if (SaveManager.Instance != null)
             {
-                LevelRecord record = SaveManager.Instance.CurrentData.GetLevelRecord(level, world);
+                // Rely on the SaveManager to check both the live Server Catalogue AND the local fallback
+                bool isCompleted = SaveManager.Instance.IsLevelCompleted(world, level);
+                bool isUnlocked = SaveManager.Instance.IsLevelUnlocked(world, level);
 
-                bool isPremium = SaveManager.Instance.CurrentData.isPremiumSubscribed || SaveManager.Instance.unlockAllLevels;
-
+                // We still check maxUnlockedLevels as a safety net for guaranteed free levels
                 bool isFreeLevel = (level <= maxUnlockedLevels);
 
-                if (record != null && record.isCompleted)
+                if (isCompleted)
                 {
                     _buttonState = LevelSelectButtonState.Completed;
                 }
+                else if (isUnlocked || isFreeLevel)
+                {
+                    _buttonState = LevelSelectButtonState.Unlocked;
+                }
                 else
                 {
-                    if (isFreeLevel)
-                    {
-                        _buttonState = LevelSelectButtonState.Unlocked;
-                    }
-                    else
-                    {
-                        if (isPremium)
-                        {
-                            _buttonState = LevelSelectButtonState.Unlocked;
-                        }
-                        else
-                        {
-                            _buttonState = LevelSelectButtonState.Locked;
-                        }
-                    }
+                    _buttonState = LevelSelectButtonState.Locked;
                 }
             }
             else
