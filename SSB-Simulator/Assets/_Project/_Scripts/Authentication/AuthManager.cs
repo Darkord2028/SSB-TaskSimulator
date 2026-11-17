@@ -13,6 +13,8 @@ public class AuthManager : MonoBehaviour
 
     public string CurrentBearerToken { get; private set; }
 
+    public string LastErrorMessage { get; private set; }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -32,6 +34,7 @@ public class AuthManager : MonoBehaviour
     /// </summary>
     public async Task<bool> LoginViaLMS(string identifier, string password)
     {
+        LastErrorMessage = "";
         var payload = new LoginPayload { identifier = identifier, password = password };
         string json = JsonUtility.ToJson(payload);
 
@@ -43,6 +46,7 @@ public class AuthManager : MonoBehaviour
     /// </summary>
     public async Task<bool> LoginViaGame(string identifier, string password)
     {
+        LastErrorMessage = "";
         var payload = new LoginPayload { identifier = identifier, password = password };
         string json = JsonUtility.ToJson(payload);
 
@@ -55,6 +59,7 @@ public class AuthManager : MonoBehaviour
     /// </summary>
     public async Task<string> Register(string name, string email, string mobile, string password)
     {
+        LastErrorMessage = "";
         var payload = new RegisterPayload
         {
             name = name,
@@ -89,6 +94,7 @@ public class AuthManager : MonoBehaviour
     /// </summary>
     public async Task<bool> VerifyRegistration(string registrationId, string emailOtp, string mobileOtp)
     {
+        LastErrorMessage = "";
         var payload = new VerifyPayload { email_otp = emailOtp, mobile_otp = mobileOtp };
         string json = JsonUtility.ToJson(payload);
 
@@ -188,46 +194,60 @@ public class AuthManager : MonoBehaviour
         string message = error?.message ?? request.error;
 
         // Branch strictly on the "code" as per API documentation rules
+        // AND assign the friendly message to LastErrorMessage for the UI to display.
         switch (request.responseCode)
         {
             case 409 when code == "LMS_LOGIN_REQUIRED":
-                Debug.LogWarning("[AuthManager] User exists on LMS. Direct them to the LMS login screen.");
+                LastErrorMessage = "User exists on LMS. Please use the LMS Login screen.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
             case 409 when code == "GAME_ACCOUNT_EXISTS":
-                Debug.LogWarning("[AuthManager] Account already exists. Direct them to Game Login.");
+                LastErrorMessage = "Account already exists. Please use the Game Login screen.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
             case 409 when code == "ACCOUNT_LINK_CONFLICT":
-                Debug.LogError("[AuthManager] Account link conflict. Support needed to map LMS ID.");
+                LastErrorMessage = "Account link conflict. Please contact support.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 404 when code == "ACCOUNT_NOT_FOUND":
-                Debug.LogWarning("[AuthManager] No account found. Direct them to Registration.");
+                LastErrorMessage = "No account found. Please register a new account.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
             case 401:
-                // Handles both INVALID_CREDENTIALS and LMS_INVALID_CREDENTIALS
-                Debug.LogError("[AuthManager] Wrong password.");
+                LastErrorMessage = "Invalid credentials. Please check your password.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 403 when code == "ACCOUNT_SUSPENDED":
-                Debug.LogError("[AuthManager] Account suspended. Contact support.");
+                LastErrorMessage = "Account suspended. Please contact support.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 403 when code == "LMS_ACCOUNT_INACTIVE":
-                Debug.LogError("[AuthManager] LMS Account is inactive or blocked. Contact support.");
+                LastErrorMessage = "LMS Account is inactive or blocked. Contact support.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 503 when code == "LMS_UNAVAILABLE":
-                Debug.LogWarning("[AuthManager] LMS verification endpoint is currently unreachable.");
+                LastErrorMessage = "LMS verification endpoint is currently unreachable. Try again later.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
             case 503 when code == "LMS_PROFILE_REQUIRED":
-                Debug.LogError("[AuthManager] Upstream error: LMS did not return no-course profile.");
+                LastErrorMessage = "Upstream error: LMS did not return a valid profile.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 503 when code == "OTP_UNAVAILABLE":
-                Debug.LogError("[AuthManager] SMS/Email provider down. Please retry.");
+                LastErrorMessage = "SMS/Email provider is currently down. Please retry later.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 422:
+                // Validation errors from the server (e.g. "Email format invalid", "Mobile already taken")
+                LastErrorMessage = message;
                 Debug.LogError($"[AuthManager] Validation Error: {message}");
                 break;
             case 429:
-                Debug.LogError("[AuthManager] Rate limited. Too many attempts.");
+                LastErrorMessage = "Too many attempts. Please wait a moment and try again.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             default:
+                LastErrorMessage = message;
                 Debug.LogError($"[AuthManager] API Error {request.responseCode}: {code} - {message}");
                 break;
         }
@@ -279,7 +299,6 @@ public class AuthManager : MonoBehaviour
                 return true;
             }
 
-            // Un-hide the exact error message so you can see if it's anti-cheat (422) or missing sub (402)
             Debug.LogError($"[Network] Failed to submit run: {request.responseCode} | Server says: {request.downloadHandler.text}");
             return false;
         }
@@ -329,8 +348,6 @@ public class AuthManager : MonoBehaviour
 
             if (request.responseCode == 200)
             {
-                // The backend API revokes all tokens on a successful password reset.
-                // We clear our local token so the user is forced to log in again.
                 CurrentBearerToken = null;
                 Debug.Log("[AuthManager] Password reset successfully!");
                 return true;
@@ -396,8 +413,6 @@ public class AuthManager : MonoBehaviour
     {
         if (string.IsNullOrEmpty(CurrentBearerToken)) return false;
 
-        // The API strictly requires the JSON literal `null` (not a string) to clear the gender.
-        // We construct the JSON manually here because Unity's JsonUtility struggles to serialize null strings.
         string json = string.IsNullOrEmpty(gender) || gender.ToLower() == "null"
             ? "{\"gender\": null}"
             : $"{{\"gender\": \"{gender.ToLower()}\"}}";
@@ -617,7 +632,7 @@ public class AuthManager : MonoBehaviour
         public int levels_cleared;
         public int best_duration_ms;
         public int total_duration_ms;
-        public string rank; // Using string because JSON null rank breaks Unity's default int parser
+        public string rank;
         public FurthestLevel furthest;
     }
 
@@ -646,7 +661,7 @@ public class AuthManager : MonoBehaviour
     {
         public string state;
         public bool can_play_paid_levels;
-        public string valid_until; // This is the ISO-8601 timestamp string
+        public string valid_until;
         public string source;
         public string plan_name;
     }

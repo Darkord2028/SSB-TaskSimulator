@@ -10,8 +10,8 @@ public class AuthUIManager : MonoBehaviour
     [SerializeField] private string sceneName;
 
     [Header("Feedback UI")]
-    [Tooltip("Assign a TextMeshProUGUI element here to show network status and errors to the player.")]
-    [SerializeField] private TextMeshProUGUI statusMessageText;
+    [Tooltip("Assign multiple TextMeshProUGUI elements here (e.g., one for Login screen, one for Register screen) to show network status.")]
+    [SerializeField] private TextMeshProUGUI[] statusMessageTexts;
 
     [Header("Game Login UI")]
     [SerializeField] private TMP_InputField gameLoginIdentifier;
@@ -54,7 +54,7 @@ public class AuthUIManager : MonoBehaviour
         LoadSavedCredentials();
 
         SetOtpFieldsInteractable(false);
-        ShowStatusMessage("", Color.white); // Clear message on start
+        ShowStatusMessage("", Color.white); // Clear messages on start
     }
 
     private void InitializeListeners()
@@ -74,18 +74,44 @@ public class AuthUIManager : MonoBehaviour
         regPassEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(regPassword));
         regConfirmEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(regConfirmPassword));
 
-        // --- RESET PLACEHOLDERS ON TYPING ---
+        // --- RESET PLACEHOLDERS ON TYPING (LOGIN) ---
         gameLoginIdentifier.onValueChanged.AddListener((val) => ResetPlaceholder(gameLoginIdentifier, "Email or Mobile"));
         gameLoginPassword.onValueChanged.AddListener((val) => ResetPlaceholder(gameLoginPassword, "Password"));
 
         lmsLoginIdentifier.onValueChanged.AddListener((val) => ResetPlaceholder(lmsLoginIdentifier, "LMS Identifier"));
         lmsLoginPassword.onValueChanged.AddListener((val) => ResetPlaceholder(lmsLoginPassword, "Password"));
+
+        // --- RESET PLACEHOLDERS ON TYPING (REGISTRATION) ---
+        regFullName.onValueChanged.AddListener((val) => ResetPlaceholder(regFullName, "Full Name"));
+        regEmail.onValueChanged.AddListener((val) => ResetPlaceholder(regEmail, "Email Address"));
+        regMobile.onValueChanged.AddListener((val) => ResetPlaceholder(regMobile, "Mobile Number"));
+        regPassword.onValueChanged.AddListener((val) => ResetPlaceholder(regPassword, "Password (min. 10 characters)"));
+        regConfirmPassword.onValueChanged.AddListener((val) => ResetPlaceholder(regConfirmPassword, "Confirm Password"));
     }
 
     #region Login Logic
 
     private async void OnGameLoginClicked()
     {
+        // Simple Login Form Validation
+        bool isValid = true;
+        if (string.IsNullOrEmpty(gameLoginIdentifier.text))
+        {
+            ShowFieldError(gameLoginIdentifier, "Required!");
+            isValid = false;
+        }
+        if (string.IsNullOrEmpty(gameLoginPassword.text))
+        {
+            ShowFieldError(gameLoginPassword, "Required!");
+            isValid = false;
+        }
+
+        if (!isValid)
+        {
+            ShowStatusMessage("Please fill in all login fields.", Color.red);
+            return;
+        }
+
         gameLoginBtn.interactable = false;
         ShowStatusMessage("Attempting Game Login...", Color.yellow);
 
@@ -103,15 +129,40 @@ public class AuthUIManager : MonoBehaviour
         else
         {
             gameLoginBtn.interactable = true;
-            ShowStatusMessage("Game Login Failed. Check credentials.", Color.red);
 
-            ShowLoginError(gameLoginIdentifier);
-            ShowLoginError(gameLoginPassword);
+            // Pull the exact error from AuthManager
+            string error = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
+                ? AuthManager.Instance.LastErrorMessage
+                : "Game Login Failed. Check credentials.";
+
+            ShowStatusMessage(error, Color.red);
+
+            ShowFieldError(gameLoginIdentifier, "Wrong ID!");
+            ShowFieldError(gameLoginPassword, "Wrong Password!");
         }
     }
 
     private async void OnLmsLoginClicked()
     {
+        // Simple LMS Login Form Validation
+        bool isValid = true;
+        if (string.IsNullOrEmpty(lmsLoginIdentifier.text))
+        {
+            ShowFieldError(lmsLoginIdentifier, "Required!");
+            isValid = false;
+        }
+        if (string.IsNullOrEmpty(lmsLoginPassword.text))
+        {
+            ShowFieldError(lmsLoginPassword, "Required!");
+            isValid = false;
+        }
+
+        if (!isValid)
+        {
+            ShowStatusMessage("Please fill in all login fields.", Color.red);
+            return;
+        }
+
         lmsLoginBtn.interactable = false;
         ShowStatusMessage("Attempting LMS Login...", Color.yellow);
 
@@ -129,10 +180,16 @@ public class AuthUIManager : MonoBehaviour
         else
         {
             lmsLoginBtn.interactable = true;
-            ShowStatusMessage("LMS Login Failed. Check credentials.", Color.red);
 
-            ShowLoginError(lmsLoginIdentifier);
-            ShowLoginError(lmsLoginPassword);
+            // Pull the exact error from AuthManager
+            string error = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
+                ? AuthManager.Instance.LastErrorMessage
+                : "LMS Login Failed. Check credentials.";
+
+            ShowStatusMessage(error, Color.red);
+
+            ShowFieldError(lmsLoginIdentifier, "Wrong ID!");
+            ShowFieldError(lmsLoginPassword, "Wrong Password!");
         }
     }
 
@@ -142,16 +199,53 @@ public class AuthUIManager : MonoBehaviour
 
     private async void OnGenerateOtpsClicked()
     {
-        // Basic local validation before hitting the server
-        if (string.IsNullOrEmpty(regFullName.text) || string.IsNullOrEmpty(regEmail.text) || string.IsNullOrEmpty(regMobile.text))
+        // PRECISE CLIENT-SIDE FORM VALIDATION
+        bool hasError = false;
+
+        if (string.IsNullOrEmpty(regFullName.text))
         {
-            ShowStatusMessage("Please fill in Name, Email, and Mobile first.", Color.red);
-            return;
+            ShowFieldError(regFullName, "Full Name is required!");
+            hasError = true;
         }
 
-        if (regPassword.text != regConfirmPassword.text)
+        if (string.IsNullOrEmpty(regEmail.text) || !regEmail.text.Contains("@"))
         {
-            ShowStatusMessage("Passwords do not match.", Color.red);
+            ShowFieldError(regEmail, "Invalid or missing Email!");
+            hasError = true;
+        }
+
+        if (string.IsNullOrEmpty(regMobile.text) || regMobile.text.Trim().Length < 10)
+        {
+            ShowFieldError(regMobile, "Requires 10-digit mobile!");
+            hasError = true;
+        }
+
+        if (string.IsNullOrEmpty(regPassword.text))
+        {
+            ShowFieldError(regPassword, "Password is required!");
+            hasError = true;
+        }
+        else if (regPassword.text.Length < 10)
+        {
+            ShowFieldError(regPassword, "Too short! Must be 10 characters.");
+            hasError = true;
+        }
+
+        if (string.IsNullOrEmpty(regConfirmPassword.text))
+        {
+            ShowFieldError(regConfirmPassword, "Please confirm password!");
+            hasError = true;
+        }
+        else if (regPassword.text != regConfirmPassword.text)
+        {
+            ShowFieldError(regConfirmPassword, "Passwords do not match!");
+            hasError = true;
+        }
+
+        // Interrupt workflow and notify player of granular issues
+        if (hasError)
+        {
+            ShowStatusMessage("Please correct highlighted validation errors.", Color.red);
             return;
         }
 
@@ -162,7 +256,7 @@ public class AuthUIManager : MonoBehaviour
         string formattedMobile = FormatIdentifier(regMobile.text);
         string formattedEmail = regEmail.text.Trim();
 
-        // Calls AuthManager. The server checks for duplicates and fires both SMS and Email codes.
+        // Send registration data to verification API
         string regId = await AuthManager.Instance.Register(
             regFullName.text,
             formattedEmail,
@@ -180,13 +274,36 @@ public class AuthUIManager : MonoBehaviour
         {
             generateEmailOtpBtn.interactable = true;
             generateMobileOtpBtn.interactable = true;
-            ShowStatusMessage("Failed to send OTPs. Wait 60s and try again.", Color.red);
+
+            // Server error fallback - Pulls the exact error (e.g. "Account already exists")
+            string serverError = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
+                ? AuthManager.Instance.LastErrorMessage
+                : "Server failed to generate OTPs. Try again in 60s.";
+
+            ShowStatusMessage(serverError, Color.red);
         }
     }
 
     private async void OnRegisterClicked()
     {
-        if (string.IsNullOrEmpty(_currentRegistrationId)) return;
+        // Simple OTP Fields validation 
+        bool hasError = false;
+        if (string.IsNullOrEmpty(emailOtpInput.text))
+        {
+            ShowFieldError(emailOtpInput, "Otp required!");
+            hasError = true;
+        }
+        if (string.IsNullOrEmpty(mobileOtpInput.text))
+        {
+            ShowFieldError(mobileOtpInput, "Otp required!");
+            hasError = true;
+        }
+
+        if (hasError || string.IsNullOrEmpty(_currentRegistrationId))
+        {
+            ShowStatusMessage("OTP codes cannot be blank.", Color.red);
+            return;
+        }
 
         registerBtn.interactable = false;
         ShowStatusMessage("Verifying codes...", Color.yellow);
@@ -205,7 +322,16 @@ public class AuthUIManager : MonoBehaviour
         else
         {
             registerBtn.interactable = true;
-            ShowStatusMessage("Incorrect OTPs. Please check and try again.", Color.red);
+
+            // Server error fallback - Pulls the exact error (e.g. "Invalid OTP")
+            string serverError = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
+                ? AuthManager.Instance.LastErrorMessage
+                : "Incorrect OTPs. Check your messages and try again.";
+
+            ShowStatusMessage(serverError, Color.red);
+
+            ShowFieldError(emailOtpInput, "Try again");
+            ShowFieldError(mobileOtpInput, "Try again");
         }
     }
 
@@ -218,16 +344,27 @@ public class AuthUIManager : MonoBehaviour
 
     #endregion
 
-    #region Helper Methods (Feedback, Password Visibility & Remember Me)
+    #region Helper Methods (Feedback, Password Visibility, Highlight & Remember Me)
 
     private void ShowStatusMessage(string message, Color color)
     {
-        if (statusMessageText != null)
+        bool messageDisplayed = false;
+
+        if (statusMessageTexts != null && statusMessageTexts.Length > 0)
         {
-            statusMessageText.text = message;
-            statusMessageText.color = color;
+            foreach (var statusText in statusMessageTexts)
+            {
+                if (statusText != null)
+                {
+                    statusText.text = message;
+                    statusText.color = color;
+                    messageDisplayed = true;
+                }
+            }
         }
-        else
+
+        // Fallback to console if no UI texts are assigned or found
+        if (!messageDisplayed && !string.IsNullOrEmpty(message))
         {
             Debug.LogWarning($"[AuthUIManager] Status Message: {message}");
         }
@@ -288,13 +425,16 @@ public class AuthUIManager : MonoBehaviour
         GameContext.Instance.SceneLoader.LoadScene(sceneName);
     }
 
-    private void ShowLoginError(TMP_InputField field)
+    /// <summary>
+    /// Highlights the TMP_InputField with red text and descriptive error in placeholder.
+    /// </summary>
+    private void ShowFieldError(TMP_InputField field, string errorText)
     {
         field.text = "";
         if (field.placeholder as TextMeshProUGUI != null)
         {
             TextMeshProUGUI placeholder = (TextMeshProUGUI)field.placeholder;
-            placeholder.text = "Wrong Credentials!";
+            placeholder.text = errorText;
             placeholder.color = Color.red;
         }
     }

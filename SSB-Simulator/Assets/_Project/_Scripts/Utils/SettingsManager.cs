@@ -1,3 +1,4 @@
+using SSB; // Added for AuthManager, SaveManager, and GameContext
 using TMPro;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -22,6 +23,11 @@ public class SettingsManager : MonoBehaviour
     [Header("SFX Toggle Buttons")]
     [SerializeField] private Button sfxOnButton;
     [SerializeField] private Button sfxOffButton;
+
+    [Header("Log out")]
+    [SerializeField] private Button logOutButton;
+    [Tooltip("The exact name of your Login/Auth scene to load after logging out.")]
+    [SerializeField] private string authSceneName = "AuthScene"; // Make sure this matches your login scene name!
 
     [Header("External Links")]
     [SerializeField] private Button linkButton1;
@@ -56,11 +62,9 @@ public class SettingsManager : MonoBehaviour
         }
 
         // Music Buttons
-        // When the "On" graphic is visible, clicking it turns the music OFF
         if (musicOnButton != null)
             musicOnButton.onClick.AddListener(() => SetMusicState(false));
 
-        // When the "Off" graphic is visible, clicking it turns the music ON
         if (musicOffButton != null)
             musicOffButton.onClick.AddListener(() => SetMusicState(true));
 
@@ -80,6 +84,10 @@ public class SettingsManager : MonoBehaviour
 
         if (linkButton3 != null)
             linkButton3.onClick.AddListener(() => OpenURL(url3));
+
+        // Logout Button
+        if (logOutButton != null)
+            logOutButton.onClick.AddListener(OnLogoutClicked);
     }
 
     #region Master Volume
@@ -94,7 +102,7 @@ public class SettingsManager : MonoBehaviour
 
         PlayerPrefs.SetFloat(MasterVolKey, linearValue);
 
-        // 3. Calculate and display the percentage
+        // Calculate and display the percentage
         if (masterVolumeText != null)
         {
             int percent = Mathf.RoundToInt(linearValue * 100f);
@@ -141,8 +149,6 @@ public class SettingsManager : MonoBehaviour
 
     private void UpdateToggleButtonVisuals(Button onButton, Button offButton, bool isOn)
     {
-        // When state is ON: Enable 'On' graphic, disable 'Off' graphic
-        // When state is OFF: Disable 'On' graphic, enable 'Off' graphic
         if (onButton != null)
         {
             onButton.gameObject.SetActive(isOn);
@@ -167,6 +173,50 @@ public class SettingsManager : MonoBehaviour
         else
         {
             Debug.LogWarning("[SettingsManager] Target URL is empty or null.");
+        }
+    }
+
+    #endregion
+
+    #region Logout
+
+    private async void OnLogoutClicked()
+    {
+        if (logOutButton != null) logOutButton.interactable = false;
+
+        Debug.Log("[SettingsManager] Logging out...");
+
+        // 1. Tell the backend to revoke the token
+        if (AuthManager.Instance != null)
+        {
+            await AuthManager.Instance.Logout();
+        }
+
+        // 2. Clear saved auto-login credentials (Matches keys in AuthUIManager)
+        PlayerPrefs.DeleteKey("Game_Auth_ID");
+        PlayerPrefs.DeleteKey("Game_Auth_Pass");
+        PlayerPrefs.SetInt("Game_Auth_Remember", 0);
+
+        PlayerPrefs.DeleteKey("LMS_Auth_ID");
+        PlayerPrefs.DeleteKey("LMS_Auth_Pass");
+        PlayerPrefs.SetInt("LMS_Auth_Remember", 0);
+
+        PlayerPrefs.Save();
+
+        // 3. Wipe the local SaveManager data so a new user doesn't inherit progress
+        if (SaveManager.Instance != null)
+        {
+            SaveManager.Instance.DeleteSaveData();
+        }
+
+        // 4. Load the Authentication/Login Scene
+        if (GameContext.Instance != null)
+        {
+            GameContext.Instance.SceneLoader.LoadScene(authSceneName);
+        }
+        else
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene(authSceneName);
         }
     }
 

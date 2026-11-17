@@ -26,7 +26,9 @@ namespace SSB
         [SerializeField] private TextMeshProUGUI resendBtnText;
 
         [Header("Navigation")]
-        [SerializeField] private Button backToLoginBtn;
+        [SerializeField] private GameObject gameLoginCanvas;
+        [SerializeField] private GameObject forgetPasswordCanvas;
+
 
         private string _currentResetId = "";
         private float _resendCooldownTimer = 0f;
@@ -228,10 +230,8 @@ namespace SSB
 
         private void ReturnToLogin()
         {
-            if (backToLoginBtn != null)
-            {
-                backToLoginBtn.onClick.Invoke();
-            }
+            gameLoginCanvas.SetActive(true);
+            forgetPasswordCanvas.SetActive(false);
         }
 
         #endregion
