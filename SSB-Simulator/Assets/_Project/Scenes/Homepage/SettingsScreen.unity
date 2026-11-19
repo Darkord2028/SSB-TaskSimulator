@@ -6012,6 +6012,7 @@ GameObject:
   - component: {fileID: 1521708323}
   - component: {fileID: 1521708325}
   - component: {fileID: 1521708324}
+  - component: {fileID: 1521708326}
   m_Layer: 5
   m_Name: DP
   m_TagString: Untagged
@@ -6076,6 +6077,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1521708322}
   m_CullTransparentMesh: 1
+--- !u!114 &1521708326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1521708322}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b1c17aa9f847ea498c7857c1b265c02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SSB.ProfilePictureDisplay
+  targetImage: {fileID: 1521708324}
+  defaultAvatarSprite: {fileID: 21300000, guid: 5cf39a5a975916a45bf35cfae69e6c9e, type: 3}
 --- !u!1 &1539799739
 GameObject:
   m_ObjectHideFlags: 0

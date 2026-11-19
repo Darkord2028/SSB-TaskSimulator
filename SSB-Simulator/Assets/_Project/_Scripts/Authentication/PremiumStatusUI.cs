@@ -38,12 +38,12 @@ public class PremiumStatusUI : MonoBehaviour
 
             if (daysLeft > 0)
             {
-                premiumInfoText.text = $"{planName} - {daysLeft} Days Left";
+                premiumInfoText.text = $"{planName} - {daysLeft} Days";
             }
             else
             {
                 int hoursLeft = Mathf.Max(0, timeRemaining.Hours);
-                premiumInfoText.text = $"{planName} - {hoursLeft} Hours Left";
+                premiumInfoText.text = $"{planName} - {hoursLeft} Hours";
             }
         }
         // 3. Lifetime / Permanent Access: No valid_until date provided[cite: 4]

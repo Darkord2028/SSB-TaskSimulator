@@ -207,6 +207,7 @@ public class SettingsManager : MonoBehaviour
         if (SaveManager.Instance != null)
         {
             SaveManager.Instance.DeleteSaveData();
+            ProfilePictureCache.ClearCache();
         }
 
         // 4. Load the Authentication/Login Scene

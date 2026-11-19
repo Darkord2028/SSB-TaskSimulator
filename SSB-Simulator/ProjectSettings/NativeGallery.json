@@ -1,0 +1,6 @@
+{
+    "AutomatedSetup": true,
+    "PhotoLibraryUsageDescription": "Allows you to choose a photo from your library as your profile picture.",
+    "PhotoLibraryAdditionsUsageDescription": "The app requires access to Photos to save media to it.",
+    "DontAskLimitedPhotosPermissionAutomaticallyOnIos14": true
+}

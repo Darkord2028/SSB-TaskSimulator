@@ -12,7 +12,8 @@ public class AuthManager : MonoBehaviour
     private const string BASE_URL = "https://gameapi.veerashrayaacademy.com/api/v1";
 
     public string CurrentBearerToken { get; private set; }
-
+    public string CurrentProfilePictureUrl { get; private set; }
+    public bool HasLoadedProfile { get; private set; }
     public string LastErrorMessage { get; private set; }
 
     private void Awake()
@@ -117,6 +118,8 @@ public class AuthManager : MonoBehaviour
             while (!operation.isDone) await Task.Yield();
 
             CurrentBearerToken = null;
+            CurrentProfilePictureUrl = null;
+            HasLoadedProfile = false;
             return request.result == UnityWebRequest.Result.Success;
         }
     }
@@ -163,6 +166,11 @@ public class AuthManager : MonoBehaviour
                 if (!string.IsNullOrEmpty(response.token))
                 {
                     CurrentBearerToken = response.token;
+                    if (response.player != null)
+                    {
+                        CurrentProfilePictureUrl = response.player.profile_picture_url;
+                        HasLoadedProfile = true;
+                    }
                     Debug.Log("[AuthManager] Authentication Successful. Bearer Token captured.");
                     return true;
                 }
@@ -398,10 +406,88 @@ public class AuthManager : MonoBehaviour
             if (request.responseCode == 200)
             {
                 var response = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+                if (response?.data != null)
+                {
+                    CurrentProfilePictureUrl = response.data.profile_picture_url;
+                    HasLoadedProfile = true;
+                }
                 return response.data;
             }
 
             HandleErrorResponse(request);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// POST /me/profile-picture - Uploads raw image bytes and returns the new profile_picture_url.
+    /// </summary>
+    public async Task<string> UploadProfilePicture(byte[] imageBytes, string contentType = "image/jpeg")
+    {
+        LastErrorMessage = "";
+
+        if (string.IsNullOrEmpty(CurrentBearerToken))
+        {
+            LastErrorMessage = "You must be logged in to upload a profile picture.";
+            return null;
+        }
+
+        if (imageBytes == null || imageBytes.Length == 0)
+        {
+            LastErrorMessage = "Selected image is empty.";
+            return null;
+        }
+
+        if (imageBytes.Length >= 10_000_000)
+        {
+            LastErrorMessage = "Image must be smaller than 10 MB.";
+            return null;
+        }
+
+        using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me/profile-picture", "POST"))
+        {
+            request.uploadHandler = new UploadHandlerRaw(imageBytes);
+            request.downloadHandler = new DownloadHandlerBuffer();
+
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+            request.SetRequestHeader("Accept", "application/json");
+            request.SetRequestHeader("Content-Type", contentType);
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                var response = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+                if (response?.data != null)
+                {
+                    CurrentProfilePictureUrl = response.data.profile_picture_url;
+                    HasLoadedProfile = true;
+                    Debug.Log($"[AuthManager] Profile picture uploaded: {CurrentProfilePictureUrl}");
+                    return CurrentProfilePictureUrl;
+                }
+            }
+
+            // Handle upload-specific HTTP errors before falling back to HandleErrorResponse
+            switch (request.responseCode)
+            {
+                case 413:
+                    LastErrorMessage = "Image file is too large for the server.";
+                    Debug.LogError($"[AuthManager] {LastErrorMessage}");
+                    break;
+                case 415:
+                    LastErrorMessage = "Unsupported image format. Please use JPG or PNG.";
+                    Debug.LogError($"[AuthManager] {LastErrorMessage}");
+                    break;
+                case 503:
+                    LastErrorMessage = "Picture storage is temporarily unavailable. Please try again.";
+                    Debug.LogError($"[AuthManager] {LastErrorMessage}");
+                    break;
+                default:
+                    HandleErrorResponse(request);
+                    break;
+            }
+
             return null;
         }
     }
@@ -524,6 +610,7 @@ public class AuthManager : MonoBehaviour
     private class AuthResponse
     {
         public string token;
+        public PlayerProfileData player;
     }
 
     [Serializable]
@@ -613,8 +700,9 @@ public class AuthManager : MonoBehaviour
         public string status;
         public string gender;
         public bool lms_linked;
-
+        public string registered_at;
         public string created_at;
+        public string profile_picture_url;
     }
 
     [Serializable]
