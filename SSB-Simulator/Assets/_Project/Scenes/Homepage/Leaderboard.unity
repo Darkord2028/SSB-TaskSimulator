@@ -7861,6 +7861,10 @@ MonoBehaviour:
     - {fileID: 1916357467}
     - {fileID: 1687166687}
     - {fileID: 130189497}
+    topThreeAvatars:
+    - {fileID: 314663896}
+    - {fileID: 1910217897}
+    - {fileID: 1285467851}
     scrollViewContent: {fileID: 31739400}
   - categoryCode: HGT
     mainDataContainer: {fileID: 1569124337}
@@ -7873,6 +7877,10 @@ MonoBehaviour:
     - {fileID: 1391150220}
     - {fileID: 551701839}
     - {fileID: 1654835612}
+    topThreeAvatars:
+    - {fileID: 583819836}
+    - {fileID: 1466290420}
+    - {fileID: 1698068126}
     scrollViewContent: {fileID: 445984163}
   - categoryCode: CT
     mainDataContainer: {fileID: 580230155}
@@ -7885,6 +7893,10 @@ MonoBehaviour:
     - {fileID: 1584323914}
     - {fileID: 364635014}
     - {fileID: 1074910126}
+    topThreeAvatars:
+    - {fileID: 1684332433}
+    - {fileID: 515076401}
+    - {fileID: 1163643201}
     scrollViewContent: {fileID: 1751628720}
   - categoryCode: FGT
     mainDataContainer: {fileID: 1714702177}
@@ -7897,8 +7909,13 @@ MonoBehaviour:
     - {fileID: 598596899}
     - {fileID: 1401964270}
     - {fileID: 985518867}
+    topThreeAvatars:
+    - {fileID: 636939280}
+    - {fileID: 1142455906}
+    - {fileID: 1344406406}
     scrollViewContent: {fileID: 1037128884}
   rowPrefab: {fileID: -5407023118236591132, guid: bde233d00a4f18845938d8b709141dc5, type: 3}
+  defaultAvatarSprite: {fileID: 21300000, guid: 5cf39a5a975916a45bf35cfae69e6c9e, type: 3}
   defaultCategoryOnStart: PGT
 --- !u!4 &769726159
 Transform:

@@ -646,6 +646,7 @@ public class AuthManager : MonoBehaviour
         public int rank;
         public string player_id;
         public string name;
+        public string profile_picture_url;
         public int levels_cleared;
         public string difficulty;
         public int level;

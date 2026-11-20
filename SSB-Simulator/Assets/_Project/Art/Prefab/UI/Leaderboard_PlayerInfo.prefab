@@ -887,6 +887,8 @@ MonoBehaviour:
   nameText: {fileID: 2767186120828698721}
   timeText: {fileID: 2249904584554539218}
   levelText: {fileID: 7229632488263120672}
+  avatarImage: {fileID: 8276965049800452157}
+  defaultAvatarSprite: {fileID: 21300000, guid: 5cf39a5a975916a45bf35cfae69e6c9e, type: 3}
 --- !u!1 &7605080812643663239
 GameObject:
   m_ObjectHideFlags: 0
