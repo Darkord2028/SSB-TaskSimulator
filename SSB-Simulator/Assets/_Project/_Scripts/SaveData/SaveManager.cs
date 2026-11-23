@@ -43,6 +43,45 @@ namespace SSB
             LoadGame();
         }
 
+        private void OnEnable()
+        {
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
+                AuthManager.Instance.OnSessionExpired += HandleSessionExpired;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnAccessRefreshed -= HandleAccessRefreshed;
+                AuthManager.Instance.OnSessionExpired -= HandleSessionExpired;
+            }
+        }
+
+        private async void HandleAccessRefreshed(AuthManager.PlayerAccessData access)
+        {
+            // Re-fetch /catalogue and /me/access so paid level lock flags update immediately
+            if (SaveManager.Instance != null)
+            {
+                await SaveManager.Instance.SyncWithServer();
+            }
+        }
+
+        private void HandleSessionExpired()
+        {
+            ProfilePictureCache.ClearCache();
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.DeleteSaveData();
+            }
+
+            // Return to your Auth/Login scene
+            GameContext.Instance.SceneLoader.LoadScene("AuthScene");
+        }
+
         public void SaveGame()
         {
             try

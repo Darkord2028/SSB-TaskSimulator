@@ -1,6 +1,7 @@
 using SSB;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using System.Threading.Tasks;
 
@@ -20,10 +21,13 @@ public class AuthUIManager : MonoBehaviour
     [SerializeField] private Toggle gameLoginRememberMe;
     [SerializeField] private Button gameLoginBtn;
 
-    [Header("LMS Login UI")]
+    [Header("LMS Login UI (Email OTP)")]
     [SerializeField] private TMP_InputField lmsLoginIdentifier;
-    [SerializeField] private TMP_InputField lmsLoginPassword;
-    [SerializeField] private Button lmsLoginEyeBtn;
+    [FormerlySerializedAs("lmsLoginPassword")]
+    [SerializeField] private TMP_InputField lmsLoginOtpInput;
+    [SerializeField] private Button lmsSendOtpBtn;
+    [Tooltip("Optional: auto-detects the TMP_Text child on lmsSendOtpBtn if left empty.")]
+    [SerializeField] private TMP_Text lmsSendOtpBtnText;
     [SerializeField] private Toggle lmsLoginRememberMe;
     [SerializeField] private Button lmsLoginBtn;
 
@@ -45,22 +49,130 @@ public class AuthUIManager : MonoBehaviour
 
     [SerializeField] private Button registerBtn;
 
-    // Internal state
+    // Internal state — Registration
     private string _currentRegistrationId = "";
+
+    // Internal state — LMS Email OTP
+    private string _lmsOtpSentEmail = "";
+    private bool _isSendingLmsOtp;
+    private bool _isLoggingInLms;
+    private float _lmsResendCooldownRemaining;
+    private int _lastDisplayedCooldownSec = -1;
 
     private void Start()
     {
+        ConfigureLmsOtpUI();
         InitializeListeners();
         LoadSavedCredentials();
 
         SetOtpFieldsInteractable(false);
-        ShowStatusMessage("", Color.white); // Clear messages on start
+        SetLmsOtpState(false);
+        ShowStatusMessage("", Color.white);
+
+        if (AuthManager.Instance != null && AuthManager.Instance.HasValidSavedSession())
+        {
+            _ = TryRestoreSavedSessionAsync();
+        }
+    }
+
+    private async Task TryRestoreSavedSessionAsync()
+    {
+        SetLoginInputsInteractable(false);
+        ShowStatusMessage("Restoring your session...", Color.yellow);
+
+        var syncStatus = await AuthManager.Instance.SyncLMSAccess();
+        if (this == null) return;
+
+        switch (syncStatus)
+        {
+            case AuthManager.LmsSyncStatus.Success:
+                await FinishSessionRestoreAsync();
+                return;
+
+            case AuthManager.LmsSyncStatus.Unavailable:
+                // Per API spec: 503 preserves the token. Check if the Game API itself is still reachable.
+                var profile = await AuthManager.Instance.GetPlayerProfile();
+                if (this == null) return;
+
+                if (profile != null)
+                {
+                    await FinishSessionRestoreAsync();
+                    return;
+                }
+
+                SetLoginInputsInteractable(true);
+                ShowStatusMessage("Could not verify session right now. Please try again.", Color.red);
+                return;
+
+            case AuthManager.LmsSyncStatus.Conflict:
+                SetLoginInputsInteractable(true);
+                ShowStatusMessage(AuthManager.Instance.LastErrorMessage, Color.red);
+                return;
+
+            case AuthManager.LmsSyncStatus.Unauthorized:
+            case AuthManager.LmsSyncStatus.NoToken:
+            default:
+                SetLoginInputsInteractable(true);
+                ShowStatusMessage("Session expired. Please sign in again.", Color.yellow);
+                return;
+        }
+    }
+
+    private async Task FinishSessionRestoreAsync()
+    {
+        ShowStatusMessage("Syncing progress...", Color.green);
+
+        if (SaveManager.Instance != null)
+        {
+            await SaveManager.Instance.SyncWithServer();
+        }
+
+        if (this == null) return;
+        ProceedToMainMenu();
+    }
+
+    private void SetLoginInputsInteractable(bool interactable)
+    {
+        if (gameLoginBtn != null) gameLoginBtn.interactable = interactable;
+        if (lmsSendOtpBtn != null) lmsSendOtpBtn.interactable = interactable;
+        if (generateEmailOtpBtn != null) generateEmailOtpBtn.interactable = interactable;
+        if (generateMobileOtpBtn != null) generateMobileOtpBtn.interactable = interactable;
+    }
+
+    private void Update()
+    {
+        UpdateLmsResendTimer();
+    }
+
+    private void ConfigureLmsOtpUI()
+    {
+        // Repurpose the old password input as a visible 6-digit numeric OTP input
+        if (lmsLoginOtpInput != null)
+        {
+            lmsLoginOtpInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+            lmsLoginOtpInput.characterLimit = 6;
+            lmsLoginOtpInput.ForceLabelUpdate();
+            ResetPlaceholder(lmsLoginOtpInput, "6-Digit Email OTP");
+        }
+
+        if (lmsLoginIdentifier != null)
+        {
+            ResetPlaceholder(lmsLoginIdentifier, "LMS Email");
+        }
+
+        if (lmsSendOtpBtnText == null && lmsSendOtpBtn != null)
+        {
+            lmsSendOtpBtnText = lmsSendOtpBtn.GetComponentInChildren<TMP_Text>();
+        }
+
+        UpdateSendOtpButtonLabel();
     }
 
     private void InitializeListeners()
     {
         // --- LOGIN ACTIONS ---
         gameLoginBtn.onClick.AddListener(OnGameLoginClicked);
+        if (lmsSendOtpBtn != null) lmsSendOtpBtn.onClick.AddListener(OnSendLmsOtpClicked);
         lmsLoginBtn.onClick.AddListener(OnLmsLoginClicked);
 
         // --- REGISTRATION ACTIONS ---
@@ -70,7 +182,6 @@ public class AuthUIManager : MonoBehaviour
 
         // --- PASSWORD VISIBILITY ---
         gameLoginEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(gameLoginPassword));
-        lmsLoginEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(lmsLoginPassword));
         regPassEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(regPassword));
         regConfirmEyeBtn.onClick.AddListener(() => TogglePasswordVisibility(regConfirmPassword));
 
@@ -78,8 +189,8 @@ public class AuthUIManager : MonoBehaviour
         gameLoginIdentifier.onValueChanged.AddListener((val) => ResetPlaceholder(gameLoginIdentifier, "Email or Mobile"));
         gameLoginPassword.onValueChanged.AddListener((val) => ResetPlaceholder(gameLoginPassword, "Password"));
 
-        lmsLoginIdentifier.onValueChanged.AddListener((val) => ResetPlaceholder(lmsLoginIdentifier, "LMS Identifier"));
-        lmsLoginPassword.onValueChanged.AddListener((val) => ResetPlaceholder(lmsLoginPassword, "Password"));
+        lmsLoginIdentifier.onValueChanged.AddListener(OnLmsEmailChanged);
+        lmsLoginOtpInput.onValueChanged.AddListener((val) => ResetPlaceholder(lmsLoginOtpInput, "6-Digit Email OTP"));
 
         // --- RESET PLACEHOLDERS ON TYPING (REGISTRATION) ---
         regFullName.onValueChanged.AddListener((val) => ResetPlaceholder(regFullName, "Full Name"));
@@ -93,7 +204,6 @@ public class AuthUIManager : MonoBehaviour
 
     private async void OnGameLoginClicked()
     {
-        // Simple Login Form Validation
         bool isValid = true;
         if (string.IsNullOrEmpty(gameLoginIdentifier.text))
         {
@@ -118,6 +228,7 @@ public class AuthUIManager : MonoBehaviour
         string formattedIdentifier = FormatIdentifier(gameLoginIdentifier.text);
 
         bool success = await AuthManager.Instance.LoginViaGame(formattedIdentifier, gameLoginPassword.text);
+        if (this == null) return;
 
         if (success)
         {
@@ -130,7 +241,6 @@ public class AuthUIManager : MonoBehaviour
         {
             gameLoginBtn.interactable = true;
 
-            // Pull the exact error from AuthManager
             string error = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
                 ? AuthManager.Instance.LastErrorMessage
                 : "Game Login Failed. Check credentials.";
@@ -142,55 +252,211 @@ public class AuthUIManager : MonoBehaviour
         }
     }
 
+    private void OnLmsEmailChanged(string newValue)
+    {
+        ResetPlaceholder(lmsLoginIdentifier, "LMS Email");
+
+        // If the user edits the email after sending an OTP, require sending a new OTP for the updated email
+        if (!string.IsNullOrEmpty(_lmsOtpSentEmail) &&
+            !string.Equals(newValue.Trim(), _lmsOtpSentEmail, System.StringComparison.OrdinalIgnoreCase))
+        {
+            _lmsOtpSentEmail = "";
+            lmsLoginOtpInput.text = "";
+            SetLmsOtpState(false);
+            UpdateSendOtpButtonLabel();
+        }
+    }
+
+    private async void OnSendLmsOtpClicked()
+    {
+        if (_isSendingLmsOtp || _isLoggingInLms || _lmsResendCooldownRemaining > 0f)
+            return;
+
+        string email = lmsLoginIdentifier.text.Trim();
+        if (string.IsNullOrEmpty(email) || !email.Contains("@") || !email.Contains("."))
+        {
+            ShowFieldError(lmsLoginIdentifier, "Enter a valid LMS Email!");
+            ShowStatusMessage("LMS login requires your registered LMS email address.", Color.red);
+            return;
+        }
+
+        _isSendingLmsOtp = true;
+        if (lmsSendOtpBtn != null) lmsSendOtpBtn.interactable = false;
+        if (lmsSendOtpBtnText != null) lmsSendOtpBtnText.text = "Sending...";
+        lmsLoginBtn.interactable = false;
+
+        ShowStatusMessage("Sending OTP to your LMS email...", Color.yellow);
+
+        var response = await AuthManager.Instance.SendLmsOtp(email);
+        if (this == null) return;
+
+        _isSendingLmsOtp = false;
+
+        if (response != null && response.otp_sent)
+        {
+            _lmsOtpSentEmail = email;
+            lmsLoginOtpInput.text = "";
+            SetLmsOtpState(true);
+
+            string maskedEmail = response.sent_to != null ? response.sent_to.email : null;
+            string statusMsg = !string.IsNullOrEmpty(maskedEmail)
+                ? $"OTP sent to {maskedEmail}. Enter the 6-digit code."
+                : (!string.IsNullOrEmpty(response.message) ? response.message : "OTP sent to your LMS email.");
+
+            ShowStatusMessage(statusMsg, Color.green);
+
+            int cooldown = response.resend_after_seconds > 0 ? response.resend_after_seconds : 30;
+            StartLmsResendCooldown(cooldown);
+        }
+        else
+        {
+            string error = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
+                ? AuthManager.Instance.LastErrorMessage
+                : "Failed to send LMS OTP. Please try again.";
+
+            ShowStatusMessage(error, Color.red);
+
+            // Honor server Retry-After header on 429 rate-limit responses
+            if (AuthManager.Instance.LastRetryAfterSeconds > 0)
+            {
+                StartLmsResendCooldown(AuthManager.Instance.LastRetryAfterSeconds);
+            }
+            else
+            {
+                if (lmsSendOtpBtn != null) lmsSendOtpBtn.interactable = true;
+                UpdateSendOtpButtonLabel();
+            }
+
+            // Re-enable login if an OTP was already sent for this exact email earlier
+            bool hasActiveOtp = !string.IsNullOrEmpty(_lmsOtpSentEmail) &&
+                                string.Equals(_lmsOtpSentEmail, email, System.StringComparison.OrdinalIgnoreCase);
+            SetLmsOtpState(hasActiveOtp);
+        }
+    }
+
     private async void OnLmsLoginClicked()
     {
-        // Simple LMS Login Form Validation
+        if (_isLoggingInLms || _isSendingLmsOtp) return;
+
+        string email = lmsLoginIdentifier.text.Trim();
+        string otp = lmsLoginOtpInput.text.Trim();
+
         bool isValid = true;
-        if (string.IsNullOrEmpty(lmsLoginIdentifier.text))
+        if (string.IsNullOrEmpty(email) || !email.Contains("@"))
         {
-            ShowFieldError(lmsLoginIdentifier, "Required!");
+            ShowFieldError(lmsLoginIdentifier, "Valid LMS Email required!");
             isValid = false;
         }
-        if (string.IsNullOrEmpty(lmsLoginPassword.text))
+        if (!IsSixDigitOtp(otp))
         {
-            ShowFieldError(lmsLoginPassword, "Required!");
+            ShowFieldError(lmsLoginOtpInput, "Enter 6-digit OTP!");
             isValid = false;
         }
 
         if (!isValid)
         {
-            ShowStatusMessage("Please fill in all login fields.", Color.red);
+            ShowStatusMessage("Please enter your LMS email and the 6-digit OTP.", Color.red);
             return;
         }
 
+        _isLoggingInLms = true;
         lmsLoginBtn.interactable = false;
-        ShowStatusMessage("Attempting LMS Login...", Color.yellow);
+        if (lmsSendOtpBtn != null) lmsSendOtpBtn.interactable = false;
+        ShowStatusMessage("Verifying LMS OTP...", Color.yellow);
 
-        string formattedIdentifier = FormatIdentifier(lmsLoginIdentifier.text);
+        bool success = await AuthManager.Instance.LoginViaLMS(email, otp);
+        if (this == null) return;
 
-        bool success = await AuthManager.Instance.LoginViaLMS(formattedIdentifier, lmsLoginPassword.text);
+        _isLoggingInLms = false;
 
         if (success)
         {
             ShowStatusMessage("LMS Login Successful!", Color.green);
-            HandleRememberMe(lmsLoginRememberMe.isOn, lmsLoginIdentifier.text, lmsLoginPassword.text, "LMS");
+            // Only remember LMS email (never cache a one-time OTP)
+            HandleRememberMe(lmsLoginRememberMe.isOn, email, "", "LMS");
             await SaveManager.Instance.SyncWithServer();
             ProceedToMainMenu();
         }
         else
         {
-            lmsLoginBtn.interactable = true;
-
-            // Pull the exact error from AuthManager
             string error = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
                 ? AuthManager.Instance.LastErrorMessage
-                : "LMS Login Failed. Check credentials.";
+                : "LMS Login Failed. Check your OTP and try again.";
 
             ShowStatusMessage(error, Color.red);
+            ShowFieldError(lmsLoginOtpInput, "Invalid OTP!");
 
-            ShowFieldError(lmsLoginIdentifier, "Wrong ID!");
-            ShowFieldError(lmsLoginPassword, "Wrong Password!");
+            lmsLoginBtn.interactable = true;
+
+            if (AuthManager.Instance.LastRetryAfterSeconds > 0)
+            {
+                StartLmsResendCooldown(AuthManager.Instance.LastRetryAfterSeconds);
+            }
+            else if (_lmsResendCooldownRemaining <= 0f)
+            {
+                if (lmsSendOtpBtn != null) lmsSendOtpBtn.interactable = true;
+                UpdateSendOtpButtonLabel();
+            }
         }
+    }
+
+    private void SetLmsOtpState(bool otpReady)
+    {
+        if (lmsLoginOtpInput != null) lmsLoginOtpInput.interactable = otpReady;
+        if (lmsLoginBtn != null) lmsLoginBtn.interactable = otpReady;
+    }
+
+    private void StartLmsResendCooldown(int seconds)
+    {
+        _lmsResendCooldownRemaining = Mathf.Max(1, seconds);
+        _lastDisplayedCooldownSec = -1;
+        if (lmsSendOtpBtn != null) lmsSendOtpBtn.interactable = false;
+        UpdateLmsResendTimer();
+    }
+
+    private void UpdateLmsResendTimer()
+    {
+        if (_lmsResendCooldownRemaining <= 0f) return;
+
+        _lmsResendCooldownRemaining -= Time.unscaledDeltaTime;
+
+        if (_lmsResendCooldownRemaining <= 0f)
+        {
+            _lmsResendCooldownRemaining = 0f;
+            _lastDisplayedCooldownSec = -1;
+
+            if (lmsSendOtpBtn != null)
+                lmsSendOtpBtn.interactable = !_isSendingLmsOtp && !_isLoggingInLms;
+
+            UpdateSendOtpButtonLabel();
+            return;
+        }
+
+        int secondsLeft = Mathf.CeilToInt(_lmsResendCooldownRemaining);
+        if (secondsLeft != _lastDisplayedCooldownSec)
+        {
+            _lastDisplayedCooldownSec = secondsLeft;
+            if (lmsSendOtpBtnText != null)
+                lmsSendOtpBtnText.text = $"Resend OTP ({secondsLeft}s)";
+        }
+    }
+
+    private void UpdateSendOtpButtonLabel()
+    {
+        if (lmsSendOtpBtnText == null || _lmsResendCooldownRemaining > 0f || _isSendingLmsOtp)
+            return;
+
+        lmsSendOtpBtnText.text = string.IsNullOrEmpty(_lmsOtpSentEmail) ? "Send OTP" : "Resend OTP";
+    }
+
+    private bool IsSixDigitOtp(string otp)
+    {
+        if (string.IsNullOrEmpty(otp) || otp.Length != 6) return false;
+        for (int i = 0; i < otp.Length; i++)
+        {
+            if (!char.IsDigit(otp[i])) return false;
+        }
+        return true;
     }
 
     #endregion
@@ -199,7 +465,6 @@ public class AuthUIManager : MonoBehaviour
 
     private async void OnGenerateOtpsClicked()
     {
-        // PRECISE CLIENT-SIDE FORM VALIDATION
         bool hasError = false;
 
         if (string.IsNullOrEmpty(regFullName.text))
@@ -242,7 +507,6 @@ public class AuthUIManager : MonoBehaviour
             hasError = true;
         }
 
-        // Interrupt workflow and notify player of granular issues
         if (hasError)
         {
             ShowStatusMessage("Please correct highlighted validation errors.", Color.red);
@@ -256,13 +520,13 @@ public class AuthUIManager : MonoBehaviour
         string formattedMobile = FormatIdentifier(regMobile.text);
         string formattedEmail = regEmail.text.Trim();
 
-        // Send registration data to verification API
         string regId = await AuthManager.Instance.Register(
             regFullName.text,
             formattedEmail,
             formattedMobile,
             regPassword.text
         );
+        if (this == null) return;
 
         if (!string.IsNullOrEmpty(regId))
         {
@@ -275,10 +539,9 @@ public class AuthUIManager : MonoBehaviour
             generateEmailOtpBtn.interactable = true;
             generateMobileOtpBtn.interactable = true;
 
-            // Server error fallback - Pulls the exact error (e.g. "Account already exists")
             string serverError = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
                 ? AuthManager.Instance.LastErrorMessage
-                : "Server failed to generate OTPs. Try again in 60s.";
+                : "Server failed to generate OTPs. Please try again.";
 
             ShowStatusMessage(serverError, Color.red);
         }
@@ -286,7 +549,6 @@ public class AuthUIManager : MonoBehaviour
 
     private async void OnRegisterClicked()
     {
-        // Simple OTP Fields validation 
         bool hasError = false;
         if (string.IsNullOrEmpty(emailOtpInput.text))
         {
@@ -313,6 +575,7 @@ public class AuthUIManager : MonoBehaviour
             emailOtpInput.text,
             mobileOtpInput.text
         );
+        if (this == null) return;
 
         if (success)
         {
@@ -323,7 +586,6 @@ public class AuthUIManager : MonoBehaviour
         {
             registerBtn.interactable = true;
 
-            // Server error fallback - Pulls the exact error (e.g. "Invalid OTP")
             string serverError = !string.IsNullOrEmpty(AuthManager.Instance.LastErrorMessage)
                 ? AuthManager.Instance.LastErrorMessage
                 : "Incorrect OTPs. Check your messages and try again.";
@@ -363,7 +625,6 @@ public class AuthUIManager : MonoBehaviour
             }
         }
 
-        // Fallback to console if no UI texts are assigned or found
         if (!messageDisplayed && !string.IsNullOrEmpty(message))
         {
             Debug.LogWarning($"[AuthUIManager] Status Message: {message}");
@@ -391,7 +652,11 @@ public class AuthUIManager : MonoBehaviour
         if (isRemembered)
         {
             PlayerPrefs.SetString($"{prefix}_Auth_ID", identifier);
-            PlayerPrefs.SetString($"{prefix}_Auth_Pass", password);
+            if (!string.IsNullOrEmpty(password))
+                PlayerPrefs.SetString($"{prefix}_Auth_Pass", password);
+            else
+                PlayerPrefs.DeleteKey($"{prefix}_Auth_Pass");
+
             PlayerPrefs.SetInt($"{prefix}_Auth_Remember", 1);
         }
         else
@@ -416,7 +681,8 @@ public class AuthUIManager : MonoBehaviour
         {
             lmsLoginRememberMe.isOn = true;
             lmsLoginIdentifier.text = PlayerPrefs.GetString("LMS_Auth_ID", "");
-            lmsLoginPassword.text = PlayerPrefs.GetString("LMS_Auth_Pass", "");
+            // LMS uses one-time OTPs, so we only prefill the email and clear any old cached password
+            PlayerPrefs.DeleteKey("LMS_Auth_Pass");
         }
     }
 
@@ -425,9 +691,6 @@ public class AuthUIManager : MonoBehaviour
         GameContext.Instance.SceneLoader.LoadScene(sceneName);
     }
 
-    /// <summary>
-    /// Highlights the TMP_InputField with red text and descriptive error in placeholder.
-    /// </summary>
     private void ShowFieldError(TMP_InputField field, string errorText)
     {
         field.text = "";
@@ -455,19 +718,10 @@ public class AuthUIManager : MonoBehaviour
 
         input = input.Trim();
 
-        // 1. If it's an email, return it exactly as is
         if (input.Contains("@")) return input;
-
-        // 2. If it already starts with a '+', the user typed their own country code
         if (input.StartsWith("+")) return input;
+        if (input.StartsWith("91") && input.Length >= 12) return "+" + input;
 
-        // 3. If they typed '91' but forgot the '+', just prepend the '+'
-        if (input.StartsWith("91") && input.Length >= 12)
-        {
-            return "+" + input;
-        }
-
-        // 4. Otherwise, assume it is a standard 10-digit local number and add +91
         return "+91" + input;
     }
 

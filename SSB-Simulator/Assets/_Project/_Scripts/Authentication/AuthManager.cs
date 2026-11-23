@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -8,35 +9,210 @@ public class AuthManager : MonoBehaviour
 {
     public static AuthManager Instance { get; private set; }
 
-    // The live Game API host as specified in the Swagger/Postman documentation
     private const string BASE_URL = "https://gameapi.veerashrayaacademy.com/api/v1";
 
+    // PlayerPrefs keys for 30-day session persistence
+    private const string TokenPrefsKey = "SSB_Session_Token";
+    private const string TokenExpiryPrefsKey = "SSB_Session_ExpiresAt";
+
+    public enum LmsSyncStatus
+    {
+        NoToken,
+        Success,
+        Unauthorized, // 401 or 403 -> token cleared, user must sign in again
+        Conflict,     // 409 ACCOUNT_LINK_CONFLICT -> contact support
+        Unavailable   // 503 or network error -> token preserved, retry later
+    }
+
     public string CurrentBearerToken { get; private set; }
+    public string CurrentTokenExpiresAt { get; private set; }
     public string CurrentProfilePictureUrl { get; private set; }
     public bool HasLoadedProfile { get; private set; }
+    public PlayerAccessData CurrentAccess { get; private set; }
+
     public string LastErrorMessage { get; private set; }
+    public int LastRetryAfterSeconds { get; private set; }
+
+    /// <summary>
+    /// Fired after POST /me/lms/sync succeeds (launch or app resume) so Catalogue / SaveManager can refresh paid level locks.
+    /// </summary>
+    public event Action<PlayerAccessData> OnAccessRefreshed;
+
+    /// <summary>
+    /// Fired when a background/resume sync gets 401/403 and clears the saved session, so the game can return to the Auth scene.
+    /// </summary>
+    public event Action OnSessionExpired;
+
+    private bool _wasPaused;
+    private bool _isSyncingLms;
+    private float _lastSyncRealtime = -999f;
+    private const float ResumeSyncCooldownSeconds = 10f;
 
     private void Awake()
     {
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+
+        LoadSavedSession();
+    }
+
+    /// <summary>
+    /// Automatically refreshes LMS/subscription access when returning from background on Android/iOS.
+    /// </summary>
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus)
+        {
+            _wasPaused = true;
+            return;
+        }
+
+        if (!_wasPaused) return;
+        _wasPaused = false;
+
+        if (!HasValidSavedSession()) return;
+        if (Time.realtimeSinceStartup - _lastSyncRealtime < ResumeSyncCooldownSeconds) return;
+
+        _ = RefreshOnResumeAsync();
+    }
+
+    private async Task RefreshOnResumeAsync()
+    {
+        LmsSyncStatus status = await SyncLMSAccess();
+        if (status == LmsSyncStatus.Unauthorized)
+        {
+            OnSessionExpired?.Invoke();
+        }
+    }
+
+    #region Session Persistence
+
+    /// <summary>
+    /// Returns true if a bearer token is loaded and has not passed its expires_at timestamp.
+    /// </summary>
+    public bool HasValidSavedSession()
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken))
+            return false;
+
+        if (string.IsNullOrEmpty(CurrentTokenExpiresAt))
+            return true;
+
+        if (DateTimeOffset.TryParse(
+                CurrentTokenExpiresAt,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out DateTimeOffset expiryUtc))
+        {
+            // Keep a 60-second safety margin before actual expiration
+            if (DateTimeOffset.UtcNow.AddSeconds(60) >= expiryUtc)
+            {
+                Debug.Log("[AuthManager] Saved bearer token has expired. Clearing local session.");
+                ClearSavedSession();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void SaveSession(string token, string expiresAt)
+    {
+        CurrentBearerToken = token;
+        CurrentTokenExpiresAt = expiresAt ?? "";
+
+        PlayerPrefs.SetString(TokenPrefsKey, CurrentBearerToken);
+        PlayerPrefs.SetString(TokenExpiryPrefsKey, CurrentTokenExpiresAt);
+        PlayerPrefs.Save();
+    }
+
+    private void LoadSavedSession()
+    {
+        string savedToken = PlayerPrefs.GetString(TokenPrefsKey, "");
+        string savedExpiry = PlayerPrefs.GetString(TokenExpiryPrefsKey, "");
+
+        if (string.IsNullOrEmpty(savedToken))
+            return;
+
+        CurrentBearerToken = savedToken;
+        CurrentTokenExpiresAt = savedExpiry;
+
+        // Validate expiry immediately on boot
+        if (!HasValidSavedSession())
+        {
+            ClearSavedSession();
         }
         else
         {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
+            Debug.Log($"[AuthManager] Restored saved session token (expires: {CurrentTokenExpiresAt}).");
+        }
+    }
+
+    public void ClearSavedSession()
+    {
+        CurrentBearerToken = null;
+        CurrentTokenExpiresAt = null;
+        CurrentProfilePictureUrl = null;
+        HasLoadedProfile = false;
+        CurrentAccess = null;
+
+        PlayerPrefs.DeleteKey(TokenPrefsKey);
+        PlayerPrefs.DeleteKey(TokenExpiryPrefsKey);
+        PlayerPrefs.Save();
+    }
+
+    #endregion
+
+    #region Authentication Endpoints
+
+    /// <summary>
+    /// 1A. LMS LOGIN - STEP 1 (Send or Resend Email OTP)
+    /// Accepts only an LMS email address. Uses a 45s timeout as specified by the API.
+    /// </summary>
+    public async Task<LmsOtpSendResponse> SendLmsOtp(string email)
+    {
+        LastErrorMessage = "";
+        LastRetryAfterSeconds = 0;
+
+        var payload = new LmsOtpSendPayload { identifier = email.Trim() };
+        string json = JsonUtility.ToJson(payload);
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/lms/otp/send", json))
+        {
+            request.timeout = 45;
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 202)
+            {
+                return JsonUtility.FromJson<LmsOtpSendResponse>(request.downloadHandler.text);
+            }
+
+            HandleErrorResponse(request);
+            return null;
         }
     }
 
     /// <summary>
-    /// 1. LMS LOGIN
-    /// Now correctly routed through the Game API to securely fetch the Game Token.
+    /// 1B. LMS LOGIN - STEP 2 (Verify 6-digit Email OTP & Sign In)
     /// </summary>
-    public async Task<bool> LoginViaLMS(string identifier, string password)
+    public async Task<bool> LoginViaLMS(string email, string otp)
     {
         LastErrorMessage = "";
-        var payload = new LoginPayload { identifier = identifier, password = password };
+        LastRetryAfterSeconds = 0;
+
+        var payload = new LmsLoginPayload
+        {
+            identifier = email.Trim(),
+            otp = otp.Trim()
+        };
         string json = JsonUtility.ToJson(payload);
 
         return await SendAuthRequest($"{BASE_URL}/auth/lms/login", json);
@@ -48,6 +224,8 @@ public class AuthManager : MonoBehaviour
     public async Task<bool> LoginViaGame(string identifier, string password)
     {
         LastErrorMessage = "";
+        LastRetryAfterSeconds = 0;
+
         var payload = new LoginPayload { identifier = identifier, password = password };
         string json = JsonUtility.ToJson(payload);
 
@@ -56,11 +234,12 @@ public class AuthManager : MonoBehaviour
 
     /// <summary>
     /// 3. GAME REGISTRATION - STEP 1 (Request OTPs)
-    /// Validates details and sends both email and mobile OTPs.
     /// </summary>
     public async Task<string> Register(string name, string email, string mobile, string password)
     {
         LastErrorMessage = "";
+        LastRetryAfterSeconds = 0;
+
         var payload = new RegisterPayload
         {
             name = name,
@@ -77,11 +256,10 @@ public class AuthManager : MonoBehaviour
             var operation = request.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
 
-            // Registration Step 1 returns 202 Accepted on success
             if (request.responseCode == 202)
             {
                 var response = JsonUtility.FromJson<RegistrationResponse>(request.downloadHandler.text);
-                return response.registration_id;
+                return response?.registration_id;
             }
 
             HandleErrorResponse(request);
@@ -91,11 +269,12 @@ public class AuthManager : MonoBehaviour
 
     /// <summary>
     /// 4. GAME REGISTRATION - STEP 2 (Verify OTPs)
-    /// Submits both OTPs simultaneously.
     /// </summary>
     public async Task<bool> VerifyRegistration(string registrationId, string emailOtp, string mobileOtp)
     {
         LastErrorMessage = "";
+        LastRetryAfterSeconds = 0;
+
         var payload = new VerifyPayload { email_otp = emailOtp, mobile_otp = mobileOtp };
         string json = JsonUtility.ToJson(payload);
 
@@ -103,54 +282,95 @@ public class AuthManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 5. LOGOUT
-    /// Revokes the current device's token.
+    /// 5. LOGOUT - Revokes the current device's token and clears the persisted session.
     /// </summary>
     public async Task<bool> Logout()
     {
-        if (string.IsNullOrEmpty(CurrentBearerToken)) return true;
+        if (string.IsNullOrEmpty(CurrentBearerToken))
+        {
+            ClearSavedSession();
+            return true;
+        }
+
+        string tokenToRevoke = CurrentBearerToken;
 
         using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/logout", "{}"))
         {
-            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+            request.SetRequestHeader("Authorization", $"Bearer {tokenToRevoke}");
 
             var operation = request.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
 
-            CurrentBearerToken = null;
-            CurrentProfilePictureUrl = null;
-            HasLoadedProfile = false;
+            ClearSavedSession();
             return request.result == UnityWebRequest.Result.Success;
         }
     }
 
     /// <summary>
-    /// 6. REFRESH LMS ACCESS
-    /// Force-refreshes LMS course eligibility on app launch/resume.
+    /// 6. REFRESH LMS ACCESS - Call on launch and resume with the saved Game bearer token.
+    /// Preserves the token on 503/network failure; clears it only on 401/403.
     /// </summary>
-    public async Task<bool> SyncLMSAccess()
+    public async Task<LmsSyncStatus> SyncLMSAccess()
     {
-        if (string.IsNullOrEmpty(CurrentBearerToken)) return false;
+        if (!HasValidSavedSession())
+            return LmsSyncStatus.NoToken;
 
-        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/me/lms/sync", "{}"))
+        if (_isSyncingLms)
+            return LmsSyncStatus.Success;
+
+        _isSyncingLms = true;
+        LastErrorMessage = "";
+
+        try
         {
-            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
-
-            var operation = request.SendWebRequest();
-            while (!operation.isDone) await Task.Yield();
-
-            if (request.responseCode == 200)
+            using (UnityWebRequest request = CreateRequest($"{BASE_URL}/me/lms/sync", "{}"))
             {
-                Debug.Log("[AuthManager] LMS Access Sync Successful!");
-                return true;
-            }
+                request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
 
-            Debug.LogError($"[AuthManager] LMS Sync Failed: {request.responseCode} - {request.downloadHandler.text}");
-            return false;
+                var operation = request.SendWebRequest();
+                while (!operation.isDone) await Task.Yield();
+
+                _lastSyncRealtime = Time.realtimeSinceStartup;
+
+                if (request.responseCode == 200)
+                {
+                    var response = JsonUtility.FromJson<PlayerAccessResponse>(request.downloadHandler.text);
+                    if (response?.access != null)
+                    {
+                        CurrentAccess = response.access;
+                    }
+
+                    Debug.Log($"[AuthManager] LMS Access Sync Successful! Paid levels: {CurrentAccess?.can_play_paid_levels}");
+                    OnAccessRefreshed?.Invoke(CurrentAccess);
+                    return LmsSyncStatus.Success;
+                }
+
+                HandleErrorResponse(request);
+
+                if (request.responseCode == 401 || request.responseCode == 403)
+                {
+                    ClearSavedSession();
+                    return LmsSyncStatus.Unauthorized;
+                }
+
+                if (request.responseCode == 409)
+                {
+                    return LmsSyncStatus.Conflict;
+                }
+
+                // 503 or network error: preserve the token per API spec and retry later
+                return LmsSyncStatus.Unavailable;
+            }
+        }
+        finally
+        {
+            _isSyncingLms = false;
         }
     }
 
-    // --- SHARED NETWORK LOGIC ---
+    #endregion
+
+    #region Shared Network Logic
 
     private async Task<bool> SendAuthRequest(string url, string jsonBody)
     {
@@ -159,19 +379,26 @@ public class AuthManager : MonoBehaviour
             var operation = request.SendWebRequest();
             while (!operation.isDone) await Task.Yield();
 
-            // Login and Verify endpoints return 200 OK or 201 Created on success
             if (request.responseCode == 200 || request.responseCode == 201)
             {
                 var response = JsonUtility.FromJson<AuthResponse>(request.downloadHandler.text);
-                if (!string.IsNullOrEmpty(response.token))
+                if (response != null && !string.IsNullOrEmpty(response.token))
                 {
-                    CurrentBearerToken = response.token;
+                    SaveSession(response.token, response.expires_at);
+                    _lastSyncRealtime = Time.realtimeSinceStartup;
+
                     if (response.player != null)
                     {
                         CurrentProfilePictureUrl = response.player.profile_picture_url;
                         HasLoadedProfile = true;
                     }
-                    Debug.Log("[AuthManager] Authentication Successful. Bearer Token captured.");
+
+                    if (response.access != null)
+                    {
+                        CurrentAccess = response.access;
+                    }
+
+                    Debug.Log("[AuthManager] Authentication Successful. Bearer Token saved.");
                     return true;
                 }
             }
@@ -188,7 +415,6 @@ public class AuthManager : MonoBehaviour
         request.uploadHandler = new UploadHandlerRaw(bodyRaw);
         request.downloadHandler = new DownloadHandlerBuffer();
 
-        // Headers explicitly required by the Game API
         request.SetRequestHeader("Content-Type", "application/json");
         request.SetRequestHeader("Accept", "application/json");
 
@@ -197,32 +423,46 @@ public class AuthManager : MonoBehaviour
 
     private void HandleErrorResponse(UnityWebRequest request)
     {
-        var error = JsonUtility.FromJson<ErrorResponse>(request.downloadHandler.text);
-        string code = error?.code ?? "UNKNOWN_ERROR";
-        string message = error?.message ?? request.error;
+        LastRetryAfterSeconds = 0;
+        string retryHeader = request.GetResponseHeader("Retry-After");
+        if (!string.IsNullOrEmpty(retryHeader) && int.TryParse(retryHeader, out int retrySec))
+        {
+            LastRetryAfterSeconds = retrySec;
+        }
 
-        // Branch strictly on the "code" as per API documentation rules
-        // AND assign the friendly message to LastErrorMessage for the UI to display.
+        ErrorResponse error = null;
+        string rawBody = request.downloadHandler != null ? request.downloadHandler.text : "";
+        if (!string.IsNullOrWhiteSpace(rawBody))
+        {
+            try
+            {
+                error = JsonUtility.FromJson<ErrorResponse>(rawBody);
+            }
+            catch
+            {
+                // Non-JSON response
+            }
+        }
+
+        string code = error?.code ?? "UNKNOWN_ERROR";
+        string message = !string.IsNullOrEmpty(error?.message) ? error.message : request.error;
+
         switch (request.responseCode)
         {
-            case 409 when code == "LMS_LOGIN_REQUIRED":
-                LastErrorMessage = "User exists on LMS. Please use the LMS Login screen.";
+            case 400 when code == "LMS_OTP_NOT_REQUESTED":
+                LastErrorMessage = "Please request an OTP first.";
                 Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
-            case 409 when code == "GAME_ACCOUNT_EXISTS":
-                LastErrorMessage = "Account already exists. Please use the Game Login screen.";
+            case 401 when code == "LMS_OTP_INVALID":
+                LastErrorMessage = "Invalid OTP. Please check the 6-digit code and try again.";
                 Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
-            case 409 when code == "ACCOUNT_LINK_CONFLICT":
-                LastErrorMessage = "Account link conflict. Please contact support.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 404 when code == "ACCOUNT_NOT_FOUND":
-                LastErrorMessage = "No account found. Please register a new account.";
+            case 401 when code == "LMS_OTP_EXPIRED":
+                LastErrorMessage = "OTP expired. Please request a new code.";
                 Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
                 break;
             case 401:
-                LastErrorMessage = "Invalid credentials. Please check your password.";
+                LastErrorMessage = "Invalid credentials or expired session. Please sign in again.";
                 Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
             case 403 when code == "ACCOUNT_SUSPENDED":
@@ -233,9 +473,63 @@ public class AuthManager : MonoBehaviour
                 LastErrorMessage = "LMS Account is inactive or blocked. Contact support.";
                 Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
-            case 503 when code == "LMS_UNAVAILABLE":
-                LastErrorMessage = "LMS verification endpoint is currently unreachable. Try again later.";
+            case 403 when code == "LMS_SUBSCRIPTION_NOT_FOUND":
+                LastErrorMessage = "No active eligible LMS course found. Purchase on LMS or register a Game account.";
                 Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 404 when code == "ACCOUNT_NOT_FOUND":
+                LastErrorMessage = "No account found. Please register a new account.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 404 when code == "LMS_ACCOUNT_NOT_FOUND":
+                LastErrorMessage = "No LMS account found for this email.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 409 when code == "LMS_LOGIN_REQUIRED":
+                LastErrorMessage = "User exists on LMS. Please use the LMS Email Login screen.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 409 when code == "GAME_LOGIN_REQUIRED":
+                LastErrorMessage = "This account signs in through Game Login. Please use Game Login.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 409 when code == "GAME_ACCOUNT_EXISTS":
+                LastErrorMessage = "Account already exists. Please use the Game Login screen.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 409 when code == "ACCOUNT_LINK_CONFLICT":
+                LastErrorMessage = "Account link conflict. Please contact support.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 422:
+                LastErrorMessage = message;
+                Debug.LogError($"[AuthManager] Validation Error: {message}");
+                break;
+            case 429 when code == "LMS_OTP_RESEND_TOO_SOON":
+                LastErrorMessage = LastRetryAfterSeconds > 0
+                    ? $"Please wait {LastRetryAfterSeconds}s before resending OTP."
+                    : "Please wait before requesting another OTP.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 429 when code == "LMS_OTP_ATTEMPTS_EXCEEDED":
+                LastErrorMessage = "Too many wrong OTP attempts. Please request a new code.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 429:
+                LastErrorMessage = LastRetryAfterSeconds > 0
+                    ? $"Too many attempts. Please wait {LastRetryAfterSeconds}s and try again."
+                    : "Too many attempts. Please wait a moment and try again.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage}");
+                break;
+            case 502:
+                LastErrorMessage = "Could not deliver the OTP email. Please try again.";
+                Debug.LogError($"[AuthManager] {LastErrorMessage} ({code})");
+                break;
+            case 503 when code == "LMS_UNAVAILABLE":
+                LastErrorMessage = !string.IsNullOrEmpty(message)
+                    ? message
+                    : "LMS verification is currently unreachable. Please try again later.";
+                Debug.LogWarning($"[AuthManager] 503 LMS_UNAVAILABLE | Raw: {rawBody}");
                 break;
             case 503 when code == "LMS_PROFILE_REQUIRED":
                 LastErrorMessage = "Upstream error: LMS did not return a valid profile.";
@@ -245,21 +539,16 @@ public class AuthManager : MonoBehaviour
                 LastErrorMessage = "SMS/Email provider is currently down. Please retry later.";
                 Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
-            case 422:
-                // Validation errors from the server (e.g. "Email format invalid", "Mobile already taken")
-                LastErrorMessage = message;
-                Debug.LogError($"[AuthManager] Validation Error: {message}");
-                break;
-            case 429:
-                LastErrorMessage = "Too many attempts. Please wait a moment and try again.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
             default:
-                LastErrorMessage = message;
+                LastErrorMessage = string.IsNullOrEmpty(message) ? "Network error. Please try again." : message;
                 Debug.LogError($"[AuthManager] API Error {request.responseCode}: {code} - {message}");
                 break;
         }
     }
+
+    #endregion
+
+    #region Gameplay, Password Reset & Profile Endpoints
 
     public async Task<LeaderboardResponse> GetLeaderboard(string categoryCode, int page = 1)
     {
@@ -312,11 +601,9 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// FORGOT PASSWORD - STEP 1 (Request OTP)
-    /// </summary>
     public async Task<string> RequestPasswordReset(string channel, string identifier)
     {
+        LastErrorMessage = "";
         var payload = new ForgotPasswordPayload { channel = channel, identifier = identifier };
         string json = JsonUtility.ToJson(payload);
 
@@ -328,7 +615,7 @@ public class AuthManager : MonoBehaviour
             if (request.responseCode == 202)
             {
                 var response = JsonUtility.FromJson<ForgotPasswordResponse>(request.downloadHandler.text);
-                return response.reset_id;
+                return response?.reset_id;
             }
 
             HandleErrorResponse(request);
@@ -336,11 +623,9 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// FORGOT PASSWORD - STEP 2 (Verify OTP & Reset)
-    /// </summary>
     public async Task<bool> ConfirmPasswordReset(string resetId, string otp, string password)
     {
+        LastErrorMessage = "";
         var payload = new ResetPasswordPayload
         {
             otp = otp,
@@ -356,7 +641,7 @@ public class AuthManager : MonoBehaviour
 
             if (request.responseCode == 200)
             {
-                CurrentBearerToken = null;
+                ClearSavedSession();
                 Debug.Log("[AuthManager] Password reset successfully!");
                 return true;
             }
@@ -366,11 +651,9 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// FORGOT PASSWORD - RESEND OTP
-    /// </summary>
     public async Task<string> ResendPasswordResetOtp(string resetId)
     {
+        LastErrorMessage = "";
         using (UnityWebRequest request = CreateRequest($"{BASE_URL}/auth/password/{resetId}/resend", "{}"))
         {
             var operation = request.SendWebRequest();
@@ -379,7 +662,7 @@ public class AuthManager : MonoBehaviour
             if (request.responseCode == 202)
             {
                 var response = JsonUtility.FromJson<ForgotPasswordResponse>(request.downloadHandler.text);
-                return response.reset_id;
+                return response?.reset_id;
             }
 
             HandleErrorResponse(request);
@@ -387,11 +670,9 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// GET /me - Fetch the current player's profile (including email, mobile, and gender)
-    /// </summary>
     public async Task<PlayerProfileData> GetPlayerProfile()
     {
+        LastErrorMessage = "";
         if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
 
         using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me", "GET"))
@@ -411,7 +692,7 @@ public class AuthManager : MonoBehaviour
                     CurrentProfilePictureUrl = response.data.profile_picture_url;
                     HasLoadedProfile = true;
                 }
-                return response.data;
+                return response?.data;
             }
 
             HandleErrorResponse(request);
@@ -419,9 +700,6 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// POST /me/profile-picture - Uploads raw image bytes and returns the new profile_picture_url.
-    /// </summary>
     public async Task<string> UploadProfilePicture(byte[] imageBytes, string contentType = "image/jpeg")
     {
         LastErrorMessage = "";
@@ -468,7 +746,6 @@ public class AuthManager : MonoBehaviour
                 }
             }
 
-            // Handle upload-specific HTTP errors before falling back to HandleErrorResponse
             switch (request.responseCode)
             {
                 case 413:
@@ -492,11 +769,9 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// PATCH /me - Update the player's gender
-    /// </summary>
     public async Task<bool> UpdatePlayerGender(string gender)
     {
+        LastErrorMessage = "";
         if (string.IsNullOrEmpty(CurrentBearerToken)) return false;
 
         string json = string.IsNullOrEmpty(gender) || gender.ToLower() == "null"
@@ -505,9 +780,9 @@ public class AuthManager : MonoBehaviour
 
         using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/me", "PATCH"))
         {
-            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
-            request.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new DownloadHandlerBuffer();
 
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("Accept", "application/json");
@@ -527,9 +802,6 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// GET /me/stats - Fetch overall stats, categories, best times, and ranks.
-    /// </summary>
     public async Task<PlayerStatsResponse> GetPlayerStats()
     {
         if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
@@ -553,9 +825,6 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// GET /me/access - Check if paid levels are unlocked and when the subscription expires.
-    /// </summary>
     public async Task<PlayerAccessData> GetMyAccess()
     {
         if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
@@ -572,13 +841,19 @@ public class AuthManager : MonoBehaviour
             if (request.responseCode == 200)
             {
                 var response = JsonUtility.FromJson<PlayerAccessResponse>(request.downloadHandler.text);
-                return response.access;
+                if (response?.access != null)
+                {
+                    CurrentAccess = response.access;
+                }
+                return response?.access;
             }
 
             Debug.LogError($"[AuthManager] Failed to fetch access: {request.responseCode}");
             return null;
         }
     }
+
+    #endregion
 
     // --- JSON SERIALIZATION STRUCTS ---
 
@@ -610,7 +885,9 @@ public class AuthManager : MonoBehaviour
     private class AuthResponse
     {
         public string token;
+        public string expires_at;
         public PlayerProfileData player;
+        public PlayerAccessData access;
     }
 
     [Serializable]
@@ -753,5 +1030,37 @@ public class AuthManager : MonoBehaviour
         public string valid_until;
         public string source;
         public string plan_name;
+        public string[] sources;
+    }
+
+    [Serializable]
+    private struct LmsOtpSendPayload
+    {
+        public string identifier;
+    }
+
+    [Serializable]
+    private struct LmsLoginPayload
+    {
+        public string identifier;
+        public string otp;
+    }
+
+    [Serializable]
+    public class LmsOtpSendResponse
+    {
+        public bool otp_sent;
+        public string[] channels;
+        public LmsOtpSentTo sent_to;
+        public int expires_in_seconds;
+        public int resend_after_seconds;
+        public string message;
+    }
+
+    [Serializable]
+    public class LmsOtpSentTo
+    {
+        public string email;
+        public string phone;
     }
 }
