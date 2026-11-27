@@ -396,6 +396,8 @@ public class AuthManager : MonoBehaviour
                     if (response.access != null)
                     {
                         CurrentAccess = response.access;
+                        OnAccessRefreshed?.Invoke(CurrentAccess);
+
                     }
 
                     Debug.Log("[AuthManager] Authentication Successful. Bearer Token saved.");
@@ -844,6 +846,7 @@ public class AuthManager : MonoBehaviour
                 if (response?.access != null)
                 {
                     CurrentAccess = response.access;
+                    OnAccessRefreshed?.Invoke(CurrentAccess);
                 }
                 return response?.access;
             }

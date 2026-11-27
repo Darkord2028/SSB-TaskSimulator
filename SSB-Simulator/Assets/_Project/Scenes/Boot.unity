@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SSB.SaveManager
   clearSaveOnStart: 0
-  unlockAllLevels: 1
+  unlockAllLevels: 0
 --- !u!4 &118064163
 Transform:
   m_ObjectHideFlags: 0

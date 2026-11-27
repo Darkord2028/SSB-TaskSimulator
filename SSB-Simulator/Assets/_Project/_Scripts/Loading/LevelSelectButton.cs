@@ -32,36 +32,79 @@ namespace SSB
         private Button _button;
         private Image _image;
 
-        private void OnEnable()
+        private void Awake()
         {
             _button = GetComponent<Button>();
             _image = GetComponent<Image>();
+        }
 
-            if (SaveManager.Instance != null)
+        private void OnEnable()
+        {
+            if (_button == null) _button = GetComponent<Button>();
+            if (_image == null) _image = GetComponent<Image>();
+
+            if (AuthManager.Instance != null)
             {
-                // Rely on the SaveManager to check both the live Server Catalogue AND the local fallback
-                bool isCompleted = SaveManager.Instance.IsLevelCompleted(world, level);
-                bool isUnlocked = SaveManager.Instance.IsLevelUnlocked(world, level);
+                AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
+            }
 
-                // We still check maxUnlockedLevels as a safety net for guaranteed free levels
-                bool isFreeLevel = (level <= maxUnlockedLevels);
+            RefreshButtonState();
+        }
 
-                if (isCompleted)
-                {
-                    _buttonState = LevelSelectButtonState.Completed;
-                }
-                else if (isUnlocked || isFreeLevel)
-                {
-                    _buttonState = LevelSelectButtonState.Unlocked;
-                }
-                else
-                {
-                    _buttonState = LevelSelectButtonState.Locked;
-                }
+        private void OnDisable()
+        {
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnAccessRefreshed -= HandleAccessRefreshed;
+            }
+        }
+
+        private void HandleAccessRefreshed(AuthManager.PlayerAccessData access)
+        {
+            RefreshButtonState(access);
+        }
+
+        public void RefreshButtonState(AuthManager.PlayerAccessData liveAccess = null)
+        {
+            if (_button == null) _button = GetComponent<Button>();
+            if (_image == null) _image = GetComponent<Image>();
+
+            var access = liveAccess ?? (AuthManager.Instance != null ? AuthManager.Instance.CurrentAccess : null);
+            bool isFreeLevel = (level <= maxUnlockedLevels);
+            bool isCompleted = SaveManager.Instance != null && SaveManager.Instance.IsLevelCompleted(world, level);
+
+            bool isUnlocked;
+            if (access != null)
+            {
+                // Gate paid levels strictly by can_play_paid_levels, while keeping free levels unlocked.
+                // Also respect server-unlocked levels from SaveManager when not freshly revoked by a resume sync.
+                bool unlockedBySave = liveAccess == null
+                    && SaveManager.Instance != null
+                    && SaveManager.Instance.IsLevelUnlocked(world, level);
+
+                isUnlocked = access.can_play_paid_levels || isFreeLevel || unlockedBySave;
+            }
+            else if (SaveManager.Instance != null)
+            {
+                isUnlocked = SaveManager.Instance.IsLevelUnlocked(world, level) || isFreeLevel;
             }
             else
             {
-                _buttonState = level <= maxUnlockedLevels ? LevelSelectButtonState.Unlocked : LevelSelectButtonState.Locked;
+                isUnlocked = isFreeLevel;
+            }
+
+            // Always evaluate Locked before Completed so expired subscriptions cannot replay paid levels
+            if (!isUnlocked)
+            {
+                _buttonState = LevelSelectButtonState.Locked;
+            }
+            else if (isCompleted)
+            {
+                _buttonState = LevelSelectButtonState.Completed;
+            }
+            else
+            {
+                _buttonState = LevelSelectButtonState.Unlocked;
             }
 
             HandleButtonState(_buttonState);
@@ -106,6 +149,8 @@ namespace SSB
 
         public void OnSelect(BaseEventData eventData)
         {
+            if (_buttonState == LevelSelectButtonState.Locked) return;
+
             _image.color = selectedColor;
             if (lockImage != null) lockImage.enabled = false;
             if (tickImage != null) tickImage.enabled = false;
