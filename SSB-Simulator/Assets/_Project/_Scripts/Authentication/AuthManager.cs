@@ -503,6 +503,10 @@ public class AuthManager : MonoBehaviour
                 LastErrorMessage = "Account link conflict. Please contact support.";
                 Debug.LogError($"[AuthManager] {LastErrorMessage}");
                 break;
+            case 409 when code == "PURCHASE_REPORT_CONFLICT":
+                LastErrorMessage = "This store purchase was already reported with different details.";
+                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
+                break;
             case 422:
                 LastErrorMessage = message;
                 Debug.LogError($"[AuthManager] Validation Error: {message}");
@@ -858,6 +862,128 @@ public class AuthManager : MonoBehaviour
 
     #endregion
 
+    /// <summary>
+    /// GET /plans - Fetches subscription plans, including plan_id UUIDs and store_products SKUs.
+    /// </summary>
+    public async Task<PlanData[]> GetPlans()
+    {
+        LastErrorMessage = "";
+        if (string.IsNullOrEmpty(CurrentBearerToken)) return null;
+
+        using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/plans", "GET"))
+        {
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Accept", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            if (request.responseCode == 200)
+            {
+                var response = JsonUtility.FromJson<PlansResponse>(request.downloadHandler.text);
+                return response?.data;
+            }
+
+            HandleErrorResponse(request);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// POST /store-purchases (Google Play)
+    /// </summary>
+    public Task<StorePurchaseReportResult> ReportGoogleStorePurchase(GoogleStorePurchasePayload payload)
+    {
+        string json = JsonUtility.ToJson(payload);
+        return SendStorePurchaseReportAsync(json);
+    }
+
+    /// <summary>
+    /// POST /store-purchases (Apple App Store)
+    /// Omits original_transaction_id cleanly when null/empty so nullable validation never fails on "".
+    /// </summary>
+    public Task<StorePurchaseReportResult> ReportAppleStorePurchase(AppleStorePurchasePayload payload)
+    {
+        string json;
+        if (string.IsNullOrWhiteSpace(payload.original_transaction_id))
+        {
+            var withoutOriginal = new AppleStorePurchaseNoOriginalPayload
+            {
+                platform = payload.platform,
+                plan_id = payload.plan_id,
+                product_id = payload.product_id,
+                currency = payload.currency,
+                localized_price = payload.localized_price,
+                is_restore = payload.is_restore,
+                transaction_id = payload.transaction_id
+            };
+            json = JsonUtility.ToJson(withoutOriginal);
+        }
+        else
+        {
+            json = JsonUtility.ToJson(payload);
+        }
+
+        return SendStorePurchaseReportAsync(json);
+    }
+
+    private async Task<StorePurchaseReportResult> SendStorePurchaseReportAsync(string json)
+    {
+        LastErrorMessage = "";
+        LastRetryAfterSeconds = 0;
+
+        if (string.IsNullOrEmpty(CurrentBearerToken))
+        {
+            return new StorePurchaseReportResult { Status = StorePurchaseReportStatus.Unauthorized };
+        }
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/store-purchases", json))
+        {
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            long code = request.responseCode;
+
+            if (code == 201 || code == 200)
+            {
+                var parsed = JsonUtility.FromJson<StorePurchaseReportResponse>(request.downloadHandler.text);
+                return new StorePurchaseReportResult
+                {
+                    Status = code == 201
+                        ? StorePurchaseReportStatus.Created
+                        : StorePurchaseReportStatus.AlreadyRecorded,
+                    Data = parsed?.data
+                };
+            }
+
+            HandleErrorResponse(request);
+
+            if (code == 401 || code == 403)
+                return new StorePurchaseReportResult { Status = StorePurchaseReportStatus.Unauthorized };
+
+            if (code == 409)
+                return new StorePurchaseReportResult { Status = StorePurchaseReportStatus.Conflict };
+
+            if (code == 422)
+                return new StorePurchaseReportResult { Status = StorePurchaseReportStatus.ValidationFailed };
+
+            if (code == 429)
+            {
+                return new StorePurchaseReportResult
+                {
+                    Status = StorePurchaseReportStatus.RateLimited,
+                    RetryAfterSeconds = LastRetryAfterSeconds > 0 ? LastRetryAfterSeconds : 30
+                };
+            }
+
+            // Network failure (code == 0) or 5xx -> caller should retry with the exact same reference
+            return new StorePurchaseReportResult { Status = StorePurchaseReportStatus.TransientError };
+        }
+    }
+
     // --- JSON SERIALIZATION STRUCTS ---
 
     [Serializable]
@@ -1065,5 +1191,113 @@ public class AuthManager : MonoBehaviour
     {
         public string email;
         public string phone;
+    }
+
+    public enum StorePurchaseReportStatus
+    {
+        Created,          // 201
+        AlreadyRecorded,  // 200
+        Conflict,         // 409 PURCHASE_REPORT_CONFLICT
+        ValidationFailed, // 422
+        Unauthorized,     // 401 / 403
+        RateLimited,      // 429 (honor RetryAfterSeconds)
+        TransientError    // Network error / 5xx (retry with same reference)
+    }
+
+    public class StorePurchaseReportResult
+    {
+        public StorePurchaseReportStatus Status;
+        public StorePurchaseReportData Data;
+        public int RetryAfterSeconds;
+    }
+
+    [Serializable]
+    public class PlansResponse
+    {
+        public PlanData[] data;
+    }
+
+    [Serializable]
+    public class PlanData
+    {
+        public string id;
+        public string name;
+        public string description;
+        public string[] benefits;
+        public string icon;
+        public int price;
+        public int discount_price;
+        public int payable;
+        public string currency;
+        public PlanDuration duration;
+        public PlanStoreProducts store_products;
+        public bool available;
+        public string reason;
+    }
+
+    [Serializable]
+    public class PlanDuration
+    {
+        public int value;
+        public string unit;
+    }
+
+    [Serializable]
+    public class PlanStoreProducts
+    {
+        public string google;
+        public string apple;
+    }
+
+    [Serializable]
+    public class GoogleStorePurchasePayload
+    {
+        public string platform = "google";
+        public string plan_id;
+        public string product_id;
+        public string currency;
+        public double localized_price;
+        public bool is_restore;
+        public string order_id;
+        public string package_name;
+    }
+
+    [Serializable]
+    public class AppleStorePurchasePayload
+    {
+        public string platform = "apple";
+        public string plan_id;
+        public string product_id;
+        public string currency;
+        public double localized_price;
+        public bool is_restore;
+        public string transaction_id;
+        public string original_transaction_id;
+    }
+
+    [Serializable]
+    private class AppleStorePurchaseNoOriginalPayload
+    {
+        public string platform = "apple";
+        public string plan_id;
+        public string product_id;
+        public string currency;
+        public double localized_price;
+        public bool is_restore;
+        public string transaction_id;
+    }
+
+    [Serializable]
+    public class StorePurchaseReportResponse
+    {
+        public StorePurchaseReportData data;
+    }
+
+    [Serializable]
+    public class StorePurchaseReportData
+    {
+        public string id;
+        public string status;
+        public bool verified;
     }
 }

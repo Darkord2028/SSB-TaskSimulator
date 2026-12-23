@@ -23,10 +23,12 @@ public class StorePage : MonoBehaviour
     private StoreController _storeController;
     private CrossPlatformValidator _validator;
     private bool _isPurchasingInProgress;
+    private bool _isRestoringPurchases;
 
     private List<Product> _cachedProducts = new List<Product>();
 
     private readonly HashSet<string> _processedTransactionIds = new();
+    private readonly Dictionary<string, PendingOrder> _pendingOrdersForReporting = new();
 
     private int _entitlementChecksPending = 0;
     private bool _hasFoundActiveSubscription = false;
@@ -53,7 +55,6 @@ public class StorePage : MonoBehaviour
     private void OnDestroy()
     {
         UnsubscribeIAPEvents();
-
         OnPurchaseSuccess -= HandlePurchaseSuccess;
     }
 
@@ -62,9 +63,6 @@ public class StorePage : MonoBehaviour
     private void HandlePurchaseSuccess(Product product)
     {
         Debug.Log($"[StoreUIManager] SUCCESS: Granted {product.definition.id} to player!");
-
-        // 2. Sync this to your LMS Backend so it's backed up to their Google Auth account
-        // LmsNetworkManager.Instance.SyncSubscription(SaveManager.Instance.CurrentData);
     }
 
     #endregion
@@ -119,7 +117,9 @@ public class StorePage : MonoBehaviour
 
     private void InitializeReceiptValidator()
     {
-#if !UNITY_EDITOR && (UNITY_ANDROID || UNITY_IOS)
+#if !UNITY_EDITOR && UNITY_ANDROID
+        // Note: In IAP v5, StoreKit 2 validates receipts natively on iOS and CrossPlatformValidator
+        // with AppleTangle is deprecated. Keep local validator for Google Play only.
         try
         {
             _validator = new CrossPlatformValidator(
@@ -200,12 +200,29 @@ public class StorePage : MonoBehaviour
         }
 
         Debug.Log("[IAP] Restoring purchases...");
+        _isRestoringPurchases = true;
+
+#if UNITY_IOS && !UNITY_EDITOR
+        // IAP v5 on iOS: syncs StoreKit transactions (may prompt Apple ID) before fetching purchases
+        _storeController.RestoreTransactions((success, error) =>
+        {
+            if (success)
+            {
+                Debug.Log("[IAP] Apple RestoreTransactions succeeded. Fetching purchases...");
+                _storeController.FetchPurchases();
+            }
+            else
+            {
+                _isRestoringPurchases = false;
+                Debug.LogWarning($"[IAP] Apple RestoreTransactions failed: {error}");
+            }
+        });
+#else
         _storeController.FetchPurchases();
+#endif
     }
 
     #endregion
-
-    #region Public State Access
 
     #region Public State Access
 
@@ -215,8 +232,6 @@ public class StorePage : MonoBehaviour
     {
         return _cachedProducts;
     }
-
-    #endregion
 
     #endregion
 
@@ -261,6 +276,7 @@ public class StorePage : MonoBehaviour
     private void OnStoreDisconnected(StoreConnectionFailureDescription description)
     {
         _isPurchasingInProgress = false;
+        _isRestoringPurchases = false;
         Debug.LogWarning($"[IAP] Store disconnected: {description.message}");
     }
 
@@ -268,8 +284,13 @@ public class StorePage : MonoBehaviour
     {
         Debug.Log($"[IAP] {products.Count} products successfully fetched.");
 
-        // --- ADD THIS: Cache the products for the UI Manager ---
         _cachedProducts = products;
+
+        // Pre-fetch GET /plans so plan_id lookup is ready before any purchase/restore
+        if (StorePurchaseReporter.Instance != null)
+        {
+            _ = StorePurchaseReporter.Instance.RefreshPlansAsync();
+        }
 
         // IAP v5: Verify subscription status immediately on boot
         VerifyActiveSubscriptions(products);
@@ -285,20 +306,42 @@ public class StorePage : MonoBehaviour
 
     private void OnPurchasesFetched(Orders orders)
     {
-        if (orders?.PendingOrders == null || orders.PendingOrders.Count == 0)
+        bool wasRestore = _isRestoringPurchases;
+        _isRestoringPurchases = false;
+
+        if (orders?.PendingOrders != null && orders.PendingOrders.Count > 0)
+        {
+            foreach (var pendingOrder in orders.PendingOrders)
+            {
+                ProcessOrder(pendingOrder);
+            }
+        }
+        else
         {
             Debug.Log("[IAP] No pending orders during sync.");
-            return;
         }
 
-        foreach (var order in orders.PendingOrders)
+        // In IAP v5, restored / previously acknowledged subscriptions arrive in ConfirmedOrders
+        if (wasRestore)
         {
-            ProcessOrder(order);
+            if (orders?.ConfirmedOrders != null && orders.ConfirmedOrders.Count > 0)
+            {
+                foreach (var confirmedOrder in orders.ConfirmedOrders)
+                {
+                    ReportOrderToBackend(confirmedOrder, isRestore: true);
+                }
+            }
+
+            if (_cachedProducts.Count > 0)
+            {
+                VerifyActiveSubscriptions(_cachedProducts);
+            }
         }
     }
 
     private void OnPurchasesFetchFailed(PurchasesFetchFailureDescription description)
     {
+        _isRestoringPurchases = false;
         Debug.LogWarning($"[IAP] Purchases fetch failed: {description.failureReason}");
     }
 
@@ -316,8 +359,25 @@ public class StorePage : MonoBehaviour
 
     private void OnPurchaseConfirmed(Order order)
     {
-        var product = order.CartOrdered.Items().FirstOrDefault()?.Product;
-        Debug.Log($"[IAP] Transaction finalized with store: {product?.definition.id}");
+        var product = order.CartOrdered?.Items()?.FirstOrDefault()?.Product;
+
+        if (order is ConfirmedOrder confirmedOrder)
+        {
+            Debug.Log($"[IAP] Transaction finalized with store: {product?.definition.id}");
+
+            PendingOrder pendingSnapshot = null;
+            string orderKey = GetOrderReportingKey(confirmedOrder);
+            if (!string.IsNullOrEmpty(orderKey) && _pendingOrdersForReporting.TryGetValue(orderKey, out pendingSnapshot))
+            {
+                _pendingOrdersForReporting.Remove(orderKey);
+            }
+
+            ReportOrderToBackend(confirmedOrder, isRestore: false, fallbackPendingOrder: pendingSnapshot);
+        }
+        else if (order is FailedOrder failedOrder)
+        {
+            Debug.LogError($"[IAP] Transaction confirmation failed for {product?.definition.id}: {failedOrder.FailureReason}");
+        }
     }
 
     private void OnPurchaseFailed(FailedOrder order)
@@ -341,7 +401,6 @@ public class StorePage : MonoBehaviour
 
     private void HandleEntitlementCheck(Entitlement entitlement)
     {
-        // 1. Did this specific product come back as actively owned?
         if (entitlement.Status == EntitlementStatus.FullyEntitled)
         {
             Debug.Log($"[IAP] Active subscription verified for: {entitlement.Product.definition.id}");
@@ -352,10 +411,8 @@ public class StorePage : MonoBehaviour
             Debug.Log($"[IAP] No active entitlement for: {entitlement.Product.definition.id} (Status: {entitlement.Status})");
         }
 
-        // 2. Decrement the counter
         _entitlementChecksPending--;
 
-        // 3. Once ALL subscription checks have returned, we finally update the SaveManager
         if (_entitlementChecksPending <= 0)
         {
             if (SaveManager.Instance != null)
@@ -368,7 +425,7 @@ public class StorePage : MonoBehaviour
 
     #endregion
 
-    #region Order Processing & Validation
+    #region Order Processing, Reporting & Validation
 
     private void ProcessOrder(PendingOrder order)
     {
@@ -402,10 +459,17 @@ public class StorePage : MonoBehaviour
                 return;
             }
 
+            // Cache snapshot in case ConfirmedOrder clears Receipt/TransactionID after ConfirmPurchase
+            string orderKey = GetOrderReportingKey(order);
+            if (!string.IsNullOrEmpty(orderKey))
+            {
+                _pendingOrdersForReporting[orderKey] = order;
+            }
+
             // Grant Entitlement
             GrantProduct(product);
 
-            // Confirm the transaction to notify the native store
+            // Confirm the transaction to notify the native store (triggers OnPurchaseConfirmed)
             _storeController.ConfirmPurchase(order);
         }
         catch (Exception ex)
@@ -416,6 +480,78 @@ public class StorePage : MonoBehaviour
         {
             _isPurchasingInProgress = false;
         }
+    }
+
+    private void ReportOrderToBackend(Order order, bool isRestore, PendingOrder fallbackPendingOrder = null)
+    {
+        if (StorePurchaseReporter.Instance == null || order == null)
+            return;
+
+        var product = order.CartOrdered?.Items()?.FirstOrDefault()?.Product
+            ?? fallbackPendingOrder?.CartOrdered?.Items()?.FirstOrDefault()?.Product;
+
+        if (product == null)
+            return;
+
+        string storeProductId = !string.IsNullOrEmpty(product.definition.storeSpecificId)
+            ? product.definition.storeSpecificId
+            : product.definition.id;
+
+        string currency = product.metadata?.isoCurrencyCode;
+        decimal localizedPrice = product.metadata != null ? product.metadata.localizedPrice : 0m;
+
+        IOrderInfo info = order.Info;
+        IOrderInfo fallbackInfo = fallbackPendingOrder?.Info;
+
+        string receipt = !string.IsNullOrEmpty(info?.Receipt) ? info.Receipt : fallbackInfo?.Receipt;
+        string transactionId = !string.IsNullOrEmpty(info?.TransactionID) ? info.TransactionID : fallbackInfo?.TransactionID;
+        IAppleOrderInfo appleInfo = info?.Apple ?? fallbackInfo?.Apple;
+
+#if UNITY_IOS && !UNITY_EDITOR
+        if (!string.IsNullOrEmpty(transactionId))
+        {
+            _ = StorePurchaseReporter.Instance.ReportApplePurchaseAsync(
+                productId: storeProductId,
+                transactionId: transactionId,
+                originalTransactionId: appleInfo?.OriginalTransactionID,
+                isoCurrencyCode: currency,
+                localizedPrice: (double)localizedPrice,
+                isRestore: isRestore
+            );
+        }
+        else if (!string.IsNullOrEmpty(receipt))
+        {
+            _ = StorePurchaseReporter.Instance.ReportFromUnityReceiptAsync(
+                storeProductId: storeProductId,
+                rawUnityReceipt: receipt,
+                isoCurrencyCode: currency,
+                localizedPrice: localizedPrice,
+                isRestore: isRestore,
+                appleOriginalTransactionId: appleInfo?.OriginalTransactionID
+            );
+        }
+#else
+        if (!string.IsNullOrEmpty(receipt))
+        {
+            _ = StorePurchaseReporter.Instance.ReportFromUnityReceiptAsync(
+                storeProductId: storeProductId,
+                rawUnityReceipt: receipt,
+                isoCurrencyCode: currency,
+                localizedPrice: localizedPrice,
+                isRestore: isRestore,
+                appleOriginalTransactionId: appleInfo?.OriginalTransactionID
+            );
+        }
+#endif
+    }
+
+    private static string GetOrderReportingKey(Order order)
+    {
+        if (order == null) return null;
+        if (!string.IsNullOrEmpty(order.Info?.TransactionID))
+            return order.Info.TransactionID;
+
+        return order.CartOrdered?.Items()?.FirstOrDefault()?.Product?.definition.id;
     }
 
     private bool IsValidReceipt(string receipt)
@@ -447,7 +583,7 @@ public class StorePage : MonoBehaviour
         {
             Debug.LogError("[IAP] CRITICAL: SaveManager is NULL! The purchase cannot be saved.");
         }
-        
+
         OnPurchaseSuccess?.Invoke(product);
     }
 
@@ -461,13 +597,10 @@ public class StorePage : MonoBehaviour
             if (product.definition.type == ProductType.Subscription)
             {
                 _entitlementChecksPending++;
-
-                // This is a void method. It asks the OS to verify and will fire HandleEntitlementCheck when ready.
                 _storeController.CheckEntitlement(product);
             }
         }
 
-        // Edge case: If there are no subscription products in the catalog at all
         if (_entitlementChecksPending == 0 && SaveManager.Instance != null)
         {
             SaveManager.Instance.SetSubscriptionStatus(false);
