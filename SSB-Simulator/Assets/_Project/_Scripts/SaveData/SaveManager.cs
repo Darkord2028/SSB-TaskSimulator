@@ -12,6 +12,9 @@ namespace SSB
 
         public GameSaveData CurrentData { get; private set; }
 
+        public event Action<bool> OnSubscriptionStatusChanged;
+        public event Action OnCatalogueSynced;
+
         [Header("Debug Options")]
         [Tooltip("Check this to wipe all save data when the game boots.")]
         [SerializeField] private bool clearSaveOnStart = false;
@@ -20,8 +23,34 @@ namespace SSB
         private string SaveFilePath => Path.Combine(Application.persistentDataPath, "ssb_save_data.json");
         private const string BASE_URL = "https://gameapi.veerashrayaacademy.com/api/v1";
 
-        // We cache the server catalogue here so UI screens can query it instantly without lagging
         private ServerCatalogueResponse _serverCatalogue;
+
+        // Track Store IAP and Backend/LMS entitlements independently so they never overwrite each other
+        private bool _hasStoreSubscription;
+        private bool _hasBackendAccess;
+        private bool _hasReceivedStoreStatus;
+        private bool _hasReceivedBackendStatus;
+
+        private bool _subscribedToAuth;
+        private bool _isSyncingCatalogue;
+
+        /// <summary>
+        /// True if the player has an active Google/Apple IAP subscription OR active LMS/backend access.
+        /// Falls back to the cached save flag only before either source has synced in this session.
+        /// </summary>
+        public bool HasActivePremiumAccess
+        {
+            get
+            {
+                if (_hasStoreSubscription || _hasBackendAccess)
+                    return true;
+
+                if (!_hasReceivedStoreStatus && !_hasReceivedBackendStatus)
+                    return CurrentData != null && CurrentData.isPremiumSubscribed;
+
+                return false;
+            }
+        }
 
         private void Awake()
         {
@@ -32,6 +61,7 @@ namespace SSB
             }
 
             Instance = this;
+            if (transform.parent != null) transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
 
             if (clearSaveOnStart)
@@ -45,40 +75,55 @@ namespace SSB
 
         private void OnEnable()
         {
-            if (AuthManager.Instance != null)
+            TrySubscribeAuthEvents();
+        }
+
+        private void Start()
+        {
+            // Retry in Start in case SaveManager woke up before AuthManager
+            TrySubscribeAuthEvents();
+
+            if (AuthManager.Instance != null && AuthManager.Instance.CurrentAccess != null)
             {
-                AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
-                AuthManager.Instance.OnSessionExpired += HandleSessionExpired;
+                SetBackendAccessStatus(AuthManager.Instance.CurrentAccess.can_play_paid_levels);
             }
         }
 
         private void OnDisable()
         {
-            if (AuthManager.Instance != null)
+            if (_subscribedToAuth && AuthManager.Instance != null)
             {
                 AuthManager.Instance.OnAccessRefreshed -= HandleAccessRefreshed;
                 AuthManager.Instance.OnSessionExpired -= HandleSessionExpired;
             }
+            _subscribedToAuth = false;
+        }
+
+        private void TrySubscribeAuthEvents()
+        {
+            if (_subscribedToAuth || AuthManager.Instance == null) return;
+
+            AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
+            AuthManager.Instance.OnSessionExpired += HandleSessionExpired;
+            _subscribedToAuth = true;
         }
 
         private async void HandleAccessRefreshed(AuthManager.PlayerAccessData access)
         {
-            // Re-fetch /catalogue and /me/access so paid level lock flags update immediately
-            if (SaveManager.Instance != null)
+            if (access != null)
             {
-                await SaveManager.Instance.SyncWithServer();
+                SetBackendAccessStatus(access.can_play_paid_levels);
             }
+
+            // Only re-fetch /catalogue here; do NOT call GetMyAccess() again or it will re-trigger OnAccessRefreshed in a loop
+            await SyncCatalogueOnlyAsync();
         }
 
         private void HandleSessionExpired()
         {
             ProfilePictureCache.ClearCache();
-            if (SaveManager.Instance != null)
-            {
-                SaveManager.Instance.DeleteSaveData();
-            }
+            DeleteSaveData();
 
-            // Return to your Auth/Login scene
             GameContext.Instance.SceneLoader.LoadScene("AuthScene");
         }
 
@@ -89,7 +134,7 @@ namespace SSB
                 string json = JsonUtility.ToJson(CurrentData, true);
                 File.WriteAllText(SaveFilePath, json);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 Debug.LogError($"[SaveManager] Failed to save data: {ex.Message}");
             }
@@ -104,7 +149,7 @@ namespace SSB
                     string json = File.ReadAllText(SaveFilePath);
                     CurrentData = JsonUtility.FromJson<GameSaveData>(json);
                 }
-                catch (System.Exception ex)
+                catch (Exception ex)
                 {
                     Debug.LogWarning($"[SaveManager] Corrupt save file, resetting: {ex.Message}");
                     CreateNewSave();
@@ -136,6 +181,12 @@ namespace SSB
             {
                 Debug.Log("[SaveManager] No save data found to delete.");
             }
+
+            _serverCatalogue = null;
+            _hasBackendAccess = false;
+            _hasReceivedBackendStatus = false;
+            CurrentData = new GameSaveData();
+            RecalculateSubscriptionStatus();
         }
 
         public void SyncWithGameContext()
@@ -148,7 +199,7 @@ namespace SSB
 
         // ==============================================================================
         // BACKEND SYNCHRONIZATION
-        // Call this exactly once right after AuthManager successfully logs the player in.
+        // Call this right after AuthManager successfully logs the player in.
         // ==============================================================================
         public async Task SyncWithServer()
         {
@@ -160,32 +211,50 @@ namespace SSB
 
             Debug.Log("[SaveManager] Syncing progression and subscriptions with the backend...");
 
-            // 1. Fetch Subscription Status
+            // 1. Fetch Backend/LMS Subscription Status
             var accessData = await AuthManager.Instance.GetMyAccess();
             if (accessData != null)
             {
-                SetSubscriptionStatus(accessData.can_play_paid_levels);
+                SetBackendAccessStatus(accessData.can_play_paid_levels);
             }
 
             // 2. Fetch Level Progression (Catalogue)
-            using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/catalogue", "GET"))
+            await SyncCatalogueOnlyAsync();
+        }
+
+        private async Task SyncCatalogueOnlyAsync()
+        {
+            if (_isSyncingCatalogue) return;
+            if (AuthManager.Instance == null || string.IsNullOrEmpty(AuthManager.Instance.CurrentBearerToken))
+                return;
+
+            _isSyncingCatalogue = true;
+            try
             {
-                request.downloadHandler = new DownloadHandlerBuffer();
-                request.SetRequestHeader("Accept", "application/json");
-                request.SetRequestHeader("Authorization", $"Bearer {AuthManager.Instance.CurrentBearerToken}");
-
-                var operation = request.SendWebRequest();
-                while (!operation.isDone) await Task.Yield();
-
-                if (request.responseCode == 200)
+                using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/catalogue", "GET"))
                 {
-                    _serverCatalogue = JsonUtility.FromJson<ServerCatalogueResponse>(request.downloadHandler.text);
-                    Debug.Log("[SaveManager] Server progression synced successfully!");
+                    request.downloadHandler = new DownloadHandlerBuffer();
+                    request.SetRequestHeader("Accept", "application/json");
+                    request.SetRequestHeader("Authorization", $"Bearer {AuthManager.Instance.CurrentBearerToken}");
+
+                    var operation = request.SendWebRequest();
+                    while (!operation.isDone) await Task.Yield();
+
+                    if (request.responseCode == 200)
+                    {
+                        _serverCatalogue = JsonUtility.FromJson<ServerCatalogueResponse>(request.downloadHandler.text);
+                        Debug.Log("[SaveManager] Server progression synced successfully!");
+                        OnCatalogueSynced?.Invoke();
+                    }
+                    else
+                    {
+                        Debug.LogError($"[SaveManager] Failed to sync progression from server: {request.responseCode}");
+                    }
                 }
-                else
-                {
-                    Debug.LogError($"[SaveManager] Failed to sync progression from server: {request.responseCode}");
-                }
+            }
+            finally
+            {
+                _isSyncingCatalogue = false;
             }
         }
 
@@ -207,46 +276,42 @@ namespace SSB
 
         public void CompleteLevel(int world, int level, float timeTaken, int hintsUsed)
         {
-            // Save locally immediately so the UI feels fast
             CurrentData.SetLevelRecord(world, level, timeTaken, hintsUsed);
             SaveGame();
-
-            // Note: The actual upload to the server happens in your LevelResultReporter.cs
         }
 
-        public bool IsLevelUnlocked(int worldNumber, int levelNumber)
+        public bool IsServerLevelUnlocked(int worldNumber, int levelNumber)
         {
-            if (unlockAllLevels) return true;
+            if (_serverCatalogue == null || _serverCatalogue.categories == null)
+                return false;
 
-            bool serverUnlocked = false;
-
-            // 1. Check Server
-            if (_serverCatalogue != null && _serverCatalogue.categories != null)
+            string categoryCode = GetWorldCategoryCode(worldNumber);
+            foreach (var cat in _serverCatalogue.categories)
             {
-                string categoryCode = GetWorldCategoryCode(worldNumber);
-                foreach (var cat in _serverCatalogue.categories)
+                if (cat.code != categoryCode || cat.difficulties == null) continue;
+                foreach (var diff in cat.difficulties)
                 {
-                    if (cat.code == categoryCode)
+                    if (diff.levels == null) continue;
+                    foreach (var lvl in diff.levels)
                     {
-                        foreach (var diff in cat.difficulties)
+                        if (lvl.number == levelNumber)
                         {
-                            foreach (var lvl in diff.levels)
-                            {
-                                if (lvl.number == levelNumber)
-                                {
-                                    serverUnlocked = !lvl.locked;
-                                    break;
-                                }
-                            }
+                            return !lvl.locked;
                         }
                     }
                 }
             }
 
-            // 2. Check Local
-            bool localUnlocked = levelNumber <= CurrentData.highestUnlockedLevel;
+            return false;
+        }
 
-            // If EITHER the server or local says it's unlocked, let the player in!
+        public bool IsLevelUnlocked(int worldNumber, int levelNumber)
+        {
+            if (unlockAllLevels || HasActivePremiumAccess) return true;
+
+            bool serverUnlocked = IsServerLevelUnlocked(worldNumber, levelNumber);
+            bool localUnlocked = CurrentData != null && levelNumber <= CurrentData.highestUnlockedLevel;
+
             return serverUnlocked || localUnlocked;
         }
 
@@ -267,7 +332,7 @@ namespace SSB
                             {
                                 if (lvl.number == levelNumber && lvl.best_duration_ms > 0)
                                 {
-                                    serverTime = lvl.best_duration_ms / 1000f; // Convert ms to seconds
+                                    serverTime = lvl.best_duration_ms / 1000f;
                                 }
                             }
                         }
@@ -278,7 +343,6 @@ namespace SSB
             var record = CurrentData.GetLevelRecord(levelNumber, worldNumber);
             float localTime = record != null ? record.bestTimeInSeconds : -1f;
 
-            // Return the fastest time between the server and local save
             if (serverTime > 0 && localTime > 0) return Mathf.Min(serverTime, localTime);
             if (serverTime > 0) return serverTime;
             return localTime;
@@ -309,11 +373,9 @@ namespace SSB
                 }
             }
 
-            // Check Local
             var record = CurrentData.GetLevelRecord(levelNumber, worldNumber);
             bool localCompleted = record != null;
 
-            // If EITHER the server or local says it's completed, show the checkmark
             return serverCompleted || localCompleted;
         }
 
@@ -333,14 +395,39 @@ namespace SSB
 
         #region Subscription Operations
 
-        public void SetSubscriptionStatus(bool isActive)
+        /// <summary>
+        /// Called by StorePage (Google Play / Apple IAP / Editor Fake Store).
+        /// </summary>
+        public void SetSubscriptionStatus(bool isStoreActive)
         {
-            if (CurrentData.isPremiumSubscribed != isActive)
+            _hasStoreSubscription = isStoreActive;
+            _hasReceivedStoreStatus = true;
+            RecalculateSubscriptionStatus();
+        }
+
+        /// <summary>
+        /// Called internally from AuthManager /me/access or /me/lms/sync.
+        /// </summary>
+        public void SetBackendAccessStatus(bool canPlayPaidLevels)
+        {
+            _hasBackendAccess = canPlayPaidLevels;
+            _hasReceivedBackendStatus = true;
+            RecalculateSubscriptionStatus();
+        }
+
+        private void RecalculateSubscriptionStatus()
+        {
+            if (CurrentData == null) return;
+
+            bool effective = HasActivePremiumAccess;
+            if (CurrentData.isPremiumSubscribed != effective)
             {
-                CurrentData.isPremiumSubscribed = isActive;
+                CurrentData.isPremiumSubscribed = effective;
                 SaveGame();
-                Debug.Log($"[SaveManager] Subscription status synced with server: {isActive}");
+                Debug.Log($"[SaveManager] Effective premium status updated: {effective} (Store={_hasStoreSubscription}, Backend={_hasBackendAccess})");
             }
+
+            OnSubscriptionStatusChanged?.Invoke(effective);
         }
 
         #endregion

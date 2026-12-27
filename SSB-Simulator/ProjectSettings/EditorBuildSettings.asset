@@ -30,6 +30,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Homepage/SettingsScreen.unity
     guid: 922733244d5ae9544a9964d87f1b7295
   - enabled: 1
+    path: Assets/_Project/Scenes/Homepage/ReportScreen.unity
+    guid: 03fe8aca1e9540b4a8381ba9ff14887c
+  - enabled: 1
     path: Assets/_Project/Scenes/Homepage/SubscriptionScreen.unity
     guid: 80e22dc4d8ead3e48acbc00c102de5e7
   - enabled: 1

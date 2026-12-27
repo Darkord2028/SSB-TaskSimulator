@@ -44,9 +44,15 @@ namespace SSB
             if (_image == null) _image = GetComponent<Image>();
 
             if (AuthManager.Instance != null)
-            {
                 AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
+
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.OnSubscriptionStatusChanged += HandleSubscriptionChanged;
+                SaveManager.Instance.OnCatalogueSynced += HandleCatalogueSynced;
             }
+
+            StorePage.OnSubscriptionStatusUpdated += HandleSubscriptionChanged;
 
             RefreshButtonState();
         }
@@ -54,14 +60,30 @@ namespace SSB
         private void OnDisable()
         {
             if (AuthManager.Instance != null)
-            {
                 AuthManager.Instance.OnAccessRefreshed -= HandleAccessRefreshed;
+
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.OnSubscriptionStatusChanged -= HandleSubscriptionChanged;
+                SaveManager.Instance.OnCatalogueSynced -= HandleCatalogueSynced;
             }
+
+            StorePage.OnSubscriptionStatusUpdated -= HandleSubscriptionChanged;
         }
 
         private void HandleAccessRefreshed(AuthManager.PlayerAccessData access)
         {
             RefreshButtonState(access);
+        }
+
+        private void HandleSubscriptionChanged(bool isSubscribed)
+        {
+            RefreshButtonState();
+        }
+
+        private void HandleCatalogueSynced()
+        {
+            RefreshButtonState();
         }
 
         public void RefreshButtonState(AuthManager.PlayerAccessData liveAccess = null)
@@ -72,25 +94,31 @@ namespace SSB
             var access = liveAccess ?? (AuthManager.Instance != null ? AuthManager.Instance.CurrentAccess : null);
             bool isFreeLevel = (level <= maxUnlockedLevels);
             bool isCompleted = SaveManager.Instance != null && SaveManager.Instance.IsLevelCompleted(world, level);
+            bool debugUnlockAll = SaveManager.Instance != null && SaveManager.Instance.unlockAllLevels;
+
+            bool hasPremium =
+                (SaveManager.Instance != null && SaveManager.Instance.HasActivePremiumAccess) ||
+                (StorePage.Instance != null && StorePage.Instance.HasActiveStoreSubscription) ||
+                (access != null && access.can_play_paid_levels);
 
             bool isUnlocked;
-            if (access != null)
+            if (debugUnlockAll || hasPremium || isFreeLevel)
             {
-                // Gate paid levels strictly by can_play_paid_levels, while keeping free levels unlocked.
-                // Also respect server-unlocked levels from SaveManager when not freshly revoked by a resume sync.
-                bool unlockedBySave = liveAccess == null
-                    && SaveManager.Instance != null
-                    && SaveManager.Instance.IsLevelUnlocked(world, level);
-
-                isUnlocked = access.can_play_paid_levels || isFreeLevel || unlockedBySave;
+                isUnlocked = true;
+            }
+            else if (access != null)
+            {
+                // Logged in without active store or LMS subscription: only unlock if server catalogue explicitly allows it
+                isUnlocked = SaveManager.Instance != null && SaveManager.Instance.IsServerLevelUnlocked(world, level);
             }
             else if (SaveManager.Instance != null)
             {
-                isUnlocked = SaveManager.Instance.IsLevelUnlocked(world, level) || isFreeLevel;
+                // Offline / pre-login fallback
+                isUnlocked = SaveManager.Instance.IsLevelUnlocked(world, level);
             }
             else
             {
-                isUnlocked = isFreeLevel;
+                isUnlocked = false;
             }
 
             // Always evaluate Locked before Completed so expired subscriptions cannot replay paid levels

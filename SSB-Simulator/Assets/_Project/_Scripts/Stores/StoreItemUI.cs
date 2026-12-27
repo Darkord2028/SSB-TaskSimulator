@@ -18,7 +18,7 @@ public class StoreItemUI : MonoBehaviour
     public void Initialize(Product product, Action<string> onBuyAction)
     {
         // 1. Set the text data pulled from the store catalog
-        if (titleText != null) titleText.text = product.metadata.localizedTitle;
+        if (titleText != null) titleText.text = GetCleanTitle(product);
         if (descriptionText != null) descriptionText.text = product.metadata.localizedDescription;
         if (priceText != null) priceText.text = product.metadata.localizedPriceString;
 
@@ -29,5 +29,21 @@ public class StoreItemUI : MonoBehaviour
         {
             onBuyAction?.Invoke(product.definition.id);
         });
+    }
+
+    private static string GetCleanTitle(Product product)
+    {
+        string title = product?.metadata?.localizedTitle;
+        if (string.IsNullOrEmpty(title))
+            return string.Empty;
+
+        // Google Play appends " (App Name)" at the end of localizedTitle on Android
+        int suffixIndex = title.LastIndexOf(" (", StringComparison.Ordinal);
+        if (suffixIndex > 0 && title.EndsWith(")", StringComparison.Ordinal))
+        {
+            return title.Substring(0, suffixIndex).TrimEnd();
+        }
+
+        return title;
     }
 }

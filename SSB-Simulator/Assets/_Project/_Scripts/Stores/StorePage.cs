@@ -19,11 +19,15 @@ public class StorePage : MonoBehaviour
     public static event Action<List<Product>> OnStoreReady;
     public static event Action<Product> OnPurchaseSuccess;
     public static event Action<string, string> OnPurchaseFailedEvent; // (productId, reason)
+    public static event Action<bool> OnSubscriptionStatusUpdated;
+
+    public bool HasActiveStoreSubscription { get; private set; }
 
     private StoreController _storeController;
     private CrossPlatformValidator _validator;
     private bool _isPurchasingInProgress;
     private bool _isRestoringPurchases;
+    private bool _grantedInCurrentSession;
 
     private List<Product> _cachedProducts = new List<Product>();
 
@@ -42,30 +46,21 @@ public class StorePage : MonoBehaviour
         }
 
         Instance = this;
+
+        // DontDestroyOnLoad only works on root GameObjects
+        if (transform.parent != null)
+        {
+            transform.SetParent(null);
+        }
         DontDestroyOnLoad(gameObject);
 
         await InitializeAsync();
     }
 
-    private void Start()
-    {
-        OnPurchaseSuccess += HandlePurchaseSuccess;
-    }
-
     private void OnDestroy()
     {
         UnsubscribeIAPEvents();
-        OnPurchaseSuccess -= HandlePurchaseSuccess;
     }
-
-    #region Handle Methods
-
-    private void HandlePurchaseSuccess(Product product)
-    {
-        Debug.Log($"[StoreUIManager] SUCCESS: Granted {product.definition.id} to player!");
-    }
-
-    #endregion
 
     #region Initialization
 
@@ -100,26 +95,19 @@ public class StorePage : MonoBehaviour
             else
             {
                 Debug.LogWarning("[IAP] No products configured to fetch.");
-                SaveManager.Instance?.SetSubscriptionStatus(false);
+                ApplySubscriptionStatus(false);
             }
         }
         catch (Exception ex)
         {
             Debug.LogError($"[IAP] Initialization failed (Offline or network error): {ex.Message}");
-
-            if (SaveManager.Instance != null)
-            {
-                SaveManager.Instance.SetSubscriptionStatus(false);
-                Debug.Log("[IAP] Store unavailable offline. Premium features locked.");
-            }
+            ApplySubscriptionStatus(false);
         }
     }
 
     private void InitializeReceiptValidator()
     {
 #if !UNITY_EDITOR && UNITY_ANDROID
-        // Note: In IAP v5, StoreKit 2 validates receipts natively on iOS and CrossPlatformValidator
-        // with AppleTangle is deprecated. Keep local validator for Google Play only.
         try
         {
             _validator = new CrossPlatformValidator(
@@ -160,9 +148,6 @@ public class StorePage : MonoBehaviour
 
     #region Public API
 
-    /// <summary>
-    /// Call this from UI purchase buttons.
-    /// </summary>
     public void BuyProduct(string productId)
     {
         if (_isPurchasingInProgress)
@@ -188,9 +173,6 @@ public class StorePage : MonoBehaviour
         _storeController.PurchaseProduct(product);
     }
 
-    /// <summary>
-    /// Required by Apple App Store guidelines for non-consumable and subscription restoration.
-    /// </summary>
     public void RestorePurchases()
     {
         if (_storeController == null)
@@ -203,7 +185,6 @@ public class StorePage : MonoBehaviour
         _isRestoringPurchases = true;
 
 #if UNITY_IOS && !UNITY_EDITOR
-        // IAP v5 on iOS: syncs StoreKit transactions (may prompt Apple ID) before fetching purchases
         _storeController.RestoreTransactions((success, error) =>
         {
             if (success)
@@ -286,16 +267,14 @@ public class StorePage : MonoBehaviour
 
         _cachedProducts = products;
 
-        // Pre-fetch GET /plans so plan_id lookup is ready before any purchase/restore
         if (StorePurchaseReporter.Instance != null)
         {
             _ = StorePurchaseReporter.Instance.RefreshPlansAsync();
         }
 
-        // IAP v5: Verify subscription status immediately on boot
-        VerifyActiveSubscriptions(products);
-
         OnStoreReady?.Invoke(products);
+
+        // FetchPurchases MUST complete before VerifyActiveSubscriptions runs
         _storeController.FetchPurchases();
     }
 
@@ -321,21 +300,28 @@ public class StorePage : MonoBehaviour
             Debug.Log("[IAP] No pending orders during sync.");
         }
 
-        // In IAP v5, restored / previously acknowledged subscriptions arrive in ConfirmedOrders
-        if (wasRestore)
+        bool hasConfirmedSub = false;
+        if (orders?.ConfirmedOrders != null && orders.ConfirmedOrders.Count > 0)
         {
-            if (orders?.ConfirmedOrders != null && orders.ConfirmedOrders.Count > 0)
+            foreach (var confirmedOrder in orders.ConfirmedOrders)
             {
-                foreach (var confirmedOrder in orders.ConfirmedOrders)
+                var prod = confirmedOrder.CartOrdered?.Items()?.FirstOrDefault()?.Product;
+                if (prod != null && prod.definition.type == ProductType.Subscription)
+                {
+                    hasConfirmedSub = true;
+                }
+
+                if (wasRestore)
                 {
                     ReportOrderToBackend(confirmedOrder, isRestore: true);
                 }
             }
+        }
 
-            if (_cachedProducts.Count > 0)
-            {
-                VerifyActiveSubscriptions(_cachedProducts);
-            }
+        // Now that FetchPurchases has populated the store cache, verify entitlements
+        if (_cachedProducts.Count > 0)
+        {
+            VerifyActiveSubscriptions(_cachedProducts, seedActive: hasConfirmedSub || _grantedInCurrentSession);
         }
     }
 
@@ -415,11 +401,8 @@ public class StorePage : MonoBehaviour
 
         if (_entitlementChecksPending <= 0)
         {
-            if (SaveManager.Instance != null)
-            {
-                SaveManager.Instance.SetSubscriptionStatus(_hasFoundActiveSubscription);
-                Debug.Log($"[IAP] Entitlement checks complete. Final Premium Status: {_hasFoundActiveSubscription}");
-            }
+            ApplySubscriptionStatus(_hasFoundActiveSubscription || _grantedInCurrentSession);
+            Debug.Log($"[IAP] Entitlement checks complete. Final Store Premium Status: {HasActiveStoreSubscription}");
         }
     }
 
@@ -440,7 +423,6 @@ public class StorePage : MonoBehaviour
                 return;
             }
 
-            // Deduplication guard
             if (!string.IsNullOrEmpty(transactionId))
             {
                 if (_processedTransactionIds.Contains(transactionId))
@@ -451,7 +433,6 @@ public class StorePage : MonoBehaviour
                 _processedTransactionIds.Add(transactionId);
             }
 
-            // Validate Receipt locally if validator is initialized
             if (!IsValidReceipt(order.Info?.Receipt))
             {
                 Debug.LogError($"[IAP] Invalid receipt for product: {product.definition.id}");
@@ -459,17 +440,13 @@ public class StorePage : MonoBehaviour
                 return;
             }
 
-            // Cache snapshot in case ConfirmedOrder clears Receipt/TransactionID after ConfirmPurchase
             string orderKey = GetOrderReportingKey(order);
             if (!string.IsNullOrEmpty(orderKey))
             {
                 _pendingOrdersForReporting[orderKey] = order;
             }
 
-            // Grant Entitlement
             GrantProduct(product);
-
-            // Confirm the transaction to notify the native store (triggers OnPurchaseConfirmed)
             _storeController.ConfirmPurchase(order);
         }
         catch (Exception ex)
@@ -556,7 +533,12 @@ public class StorePage : MonoBehaviour
 
     private bool IsValidReceipt(string receipt)
     {
-        if (string.IsNullOrEmpty(receipt)) return false;
+        if (string.IsNullOrEmpty(receipt))
+        {
+            Debug.LogError("[IAP] Receipt string is null or empty.");
+            return false;
+        }
+
         if (_validator == null) return true;
 
         try
@@ -564,8 +546,9 @@ public class StorePage : MonoBehaviour
             _validator.Validate(receipt);
             return true;
         }
-        catch (IAPSecurityException)
+        catch (IAPSecurityException ex)
         {
+            Debug.LogError($"[IAP] CrossPlatformValidator rejected receipt: {ex.Message}");
             return false;
         }
     }
@@ -574,23 +557,32 @@ public class StorePage : MonoBehaviour
     {
         Debug.Log($"[IAP] Granting entitlement for: {product.definition.id} ({product.definition.type})");
 
-        if (SaveManager.Instance != null)
-        {
-            SaveManager.Instance.SetSubscriptionStatus(true);
-            Debug.Log("[IAP] SaveManager successfully notified of Premium status.");
-        }
-        else
-        {
-            Debug.LogError("[IAP] CRITICAL: SaveManager is NULL! The purchase cannot be saved.");
-        }
-
+        _grantedInCurrentSession = true;
+        ApplySubscriptionStatus(true);
         OnPurchaseSuccess?.Invoke(product);
     }
 
-    private void VerifyActiveSubscriptions(List<Product> products)
+    private void ApplySubscriptionStatus(bool isActive)
+    {
+        HasActiveStoreSubscription = isActive;
+
+        if (SaveManager.Instance != null)
+        {
+            SaveManager.Instance.SetSubscriptionStatus(isActive);
+            Debug.Log($"[IAP] SaveManager updated: isPremiumSubscribed = {isActive}");
+        }
+        else
+        {
+            Debug.LogError("[IAP] CRITICAL: SaveManager.Instance is NULL! Purchase status could not be saved.");
+        }
+
+        OnSubscriptionStatusUpdated?.Invoke(isActive);
+    }
+
+    private void VerifyActiveSubscriptions(List<Product> products, bool seedActive = false)
     {
         _entitlementChecksPending = 0;
-        _hasFoundActiveSubscription = false;
+        _hasFoundActiveSubscription = seedActive;
 
         foreach (var product in products)
         {
@@ -601,9 +593,9 @@ public class StorePage : MonoBehaviour
             }
         }
 
-        if (_entitlementChecksPending == 0 && SaveManager.Instance != null)
+        if (_entitlementChecksPending == 0)
         {
-            SaveManager.Instance.SetSubscriptionStatus(false);
+            ApplySubscriptionStatus(_hasFoundActiveSubscription);
         }
     }
 

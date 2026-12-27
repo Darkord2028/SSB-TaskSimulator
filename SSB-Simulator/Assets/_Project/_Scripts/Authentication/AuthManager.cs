@@ -984,6 +984,92 @@ public class AuthManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// POST /issue-reports - Submits a plain-text bug or issue report (1-5000 chars) for the signed-in player.
+    /// Does not auto-retry on 201 or transient errors; caller handles UI feedback and 429 Retry-After cooldown.
+    /// </summary>
+    public async Task<IssueReportResult> ReportIssue(string issueText)
+    {
+        LastErrorMessage = "";
+        LastRetryAfterSeconds = 0;
+
+        if (string.IsNullOrEmpty(CurrentBearerToken))
+        {
+            LastErrorMessage = "You must be signed in to report an issue.";
+            return new IssueReportResult { Status = IssueReportStatus.Unauthorized };
+        }
+
+        string trimmed = issueText != null ? issueText.Trim() : "";
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            LastErrorMessage = "Please describe the issue before submitting.";
+            return new IssueReportResult { Status = IssueReportStatus.ValidationFailed };
+        }
+
+        if (trimmed.Length > 5000)
+        {
+            LastErrorMessage = "Issue description cannot exceed 5000 characters.";
+            return new IssueReportResult { Status = IssueReportStatus.ValidationFailed };
+        }
+
+        var payload = new IssueReportPayload { issue = trimmed };
+        string json = JsonUtility.ToJson(payload);
+
+        using (UnityWebRequest request = CreateRequest($"{BASE_URL}/issue-reports", json))
+        {
+            request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+
+            long code = request.responseCode;
+
+            if (code == 201)
+            {
+                IssueReportResponse parsed = null;
+                try
+                {
+                    parsed = JsonUtility.FromJson<IssueReportResponse>(request.downloadHandler.text);
+                }
+                catch
+                {
+                    // Still treat 201 as confirmed even if response body fails to parse
+                }
+
+                return new IssueReportResult
+                {
+                    Status = IssueReportStatus.Success,
+                    Message = !string.IsNullOrEmpty(parsed?.message)
+                        ? parsed.message
+                        : "Your issue has been reported.",
+                    Data = parsed?.data
+                };
+            }
+
+            HandleErrorResponse(request);
+
+            if (code == 401)
+                return new IssueReportResult { Status = IssueReportStatus.Unauthorized };
+
+            if (code == 403)
+                return new IssueReportResult { Status = IssueReportStatus.Forbidden };
+
+            if (code == 422)
+                return new IssueReportResult { Status = IssueReportStatus.ValidationFailed };
+
+            if (code == 429)
+            {
+                return new IssueReportResult
+                {
+                    Status = IssueReportStatus.RateLimited,
+                    RetryAfterSeconds = LastRetryAfterSeconds > 0 ? LastRetryAfterSeconds : 60
+                };
+            }
+
+            return new IssueReportResult { Status = IssueReportStatus.NetworkError };
+        }
+    }
+
     // --- JSON SERIALIZATION STRUCTS ---
 
     [Serializable]
@@ -1299,5 +1385,44 @@ public class AuthManager : MonoBehaviour
         public string id;
         public string status;
         public bool verified;
+    }
+
+    public enum IssueReportStatus
+    {
+        Success,          // 201
+        Unauthorized,     // 401
+        Forbidden,        // 403
+        ValidationFailed, // 422
+        RateLimited,      // 429 (honor RetryAfterSeconds)
+        NetworkError      // Offline / 5xx
+    }
+
+    public class IssueReportResult
+    {
+        public IssueReportStatus Status;
+        public string Message;
+        public IssueReportData Data;
+        public int RetryAfterSeconds;
+    }
+
+    [Serializable]
+    private struct IssueReportPayload
+    {
+        public string issue;
+    }
+
+    [Serializable]
+    public class IssueReportResponse
+    {
+        public string message;
+        public IssueReportData data;
+    }
+
+    [Serializable]
+    public class IssueReportData
+    {
+        public string id;
+        public string issue;
+        public string created_at;
     }
 }
