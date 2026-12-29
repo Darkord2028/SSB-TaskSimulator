@@ -133,7 +133,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3425591102554898836, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_text
-      value: Explore More on Our Website
+      value: Click to visit our website and explore our SSB preparation programs
       objectReference: {fileID: 0}
     - target: {fileID: 3425591102554898836, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_fontSize
@@ -179,6 +179,14 @@ PrefabInstance:
       propertyPath: m_characterHorizontalScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5822475618995711566, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5822475618995711566, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5890481345617532389, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -205,7 +213,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5890481345617532389, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 800
+      value: 1600
       objectReference: {fileID: 0}
     - target: {fileID: 5890481345617532389, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_SizeDelta.y
@@ -277,15 +285,15 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 51507f343ced589488ce0cc5ce6461ef, type: 3}
     - target: {fileID: 7293155082175605398, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_Color.b
-      value: 0.1333333
+      value: 0.09803922
       objectReference: {fileID: 0}
     - target: {fileID: 7293155082175605398, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_Color.g
-      value: 0.1333333
+      value: 0.09803922
       objectReference: {fileID: 0}
     - target: {fileID: 7293155082175605398, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_Color.r
-      value: 0.6980392
+      value: 0.46666667
       objectReference: {fileID: 0}
     - target: {fileID: 7293155082175605398, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_PixelsPerUnitMultiplier
@@ -3755,7 +3763,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3425591102554898836, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_fontSize
-      value: 30
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 3425591102554898836, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_fontAsset
@@ -3779,7 +3787,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3425591102554898836, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_fontSizeBase
-      value: 30
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 3425591102554898836, guid: e04d2237e5e0cc3468559794ca67ad6a, type: 3}
       propertyPath: m_sharedMaterial
