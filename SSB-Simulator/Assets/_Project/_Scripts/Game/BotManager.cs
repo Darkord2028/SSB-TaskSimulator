@@ -33,6 +33,22 @@ public class BotManager : MonoBehaviour
     [SerializeField] private CinemachineCamera cinemachineCamera;
     [SerializeField] private LevelGoal _levelGoal;
 
+    private enum CameraSoundTrigger
+    {
+        OnGameplayCameraStart,
+        OnIntroCameraStart
+    }
+
+    [Header("Camera Audio")]
+    [SerializeField] private AudioSource cameraAudioSource;
+    [SerializeField] private AudioClip cameraStartSound;
+    [SerializeField] private CameraSoundTrigger cameraSoundTrigger = CameraSoundTrigger.OnGameplayCameraStart;
+
+    [Header("Gameplay SFX Audio")]
+    [Tooltip("Optional separate AudioSource for SFX. Falls back to cameraAudioSource / AudioSource on this object.")]
+    [SerializeField] private AudioSource sfxAudioSource;
+    [SerializeField] private float repeatSfxCooldown = 0.3f;
+
     private HintSystem hintSystem;
     private LevelResultReporter levelResultReporter;
 
@@ -49,27 +65,47 @@ public class BotManager : MonoBehaviour
 
     private bool _isCinematicPlaying = false;
     private bool _pendingRouteSelection = false;
+    private bool _hasLevelEnded = false;
+
+    private float _lastInvalidPlacementSfxTime = -10f;
+    private float _lastHazardSfxTime = -10f;
 
     #region Unity Callbacks
 
     private void OnEnable()
     {
-        _levelGoal.OnLevelComplete += HandleLevelComplete;
-        _levelGoal.OnLevelLost += HandleLevelLost;
-        _levelGoal.OnRouteSelectionRequired += HandleRouteSelectionRequired;
+        if (_levelGoal != null)
+        {
+            _levelGoal.OnLevelComplete += HandleLevelComplete;
+            _levelGoal.OnLevelLost += HandleLevelLost;
+            _levelGoal.OnRouteSelectionRequired += HandleRouteSelectionRequired;
+        }
+
+        ItemBase.OnAnyItemOverloadGameOver += HandleItemOverloadGameOver;
     }
 
     private void OnDisable()
     {
-        _levelGoal.OnLevelComplete -= HandleLevelComplete;
-        _levelGoal.OnLevelLost -= HandleLevelLost;
-        _levelGoal.OnRouteSelectionRequired -= HandleRouteSelectionRequired;
+        if (_levelGoal != null)
+        {
+            _levelGoal.OnLevelComplete -= HandleLevelComplete;
+            _levelGoal.OnLevelLost -= HandleLevelLost;
+            _levelGoal.OnRouteSelectionRequired -= HandleRouteSelectionRequired;
+        }
+
+        ItemBase.OnAnyItemOverloadGameOver -= HandleItemOverloadGameOver;
     }
 
     private void Awake()
     {
         hintSystem = GetComponent<HintSystem>();
         levelResultReporter = GetComponent<LevelResultReporter>();
+
+        if (cameraAudioSource == null)
+            cameraAudioSource = GetComponent<AudioSource>();
+
+        if (sfxAudioSource == null)
+            sfxAudioSource = cameraAudioSource != null ? cameraAudioSource : GetComponent<AudioSource>();
     }
 
     private void Start()
@@ -177,6 +213,9 @@ public class BotManager : MonoBehaviour
         introCamera.Priority = 100;
         cinemachineCamera.Priority = 0;
 
+        if (cameraSoundTrigger == CameraSoundTrigger.OnIntroCameraStart)
+            PlayCameraStartSound();
+
         yield return null;
         if (_levelGoal != null) _levelGoal.EnableTimer(false);
 
@@ -204,6 +243,9 @@ public class BotManager : MonoBehaviour
 
         cinemachineCamera.Priority = 100;
         if (introCamera != null) introCamera.Priority = 0;
+
+        if (cameraSoundTrigger == CameraSoundTrigger.OnGameplayCameraStart)
+            PlayCameraStartSound();
 
         float blendTime = 2.0f;
         var brain = Camera.main.GetComponent<CinemachineBrain>();
@@ -233,7 +275,19 @@ public class BotManager : MonoBehaviour
             introCamera.gameObject.SetActive(false);
         }
 
+        if (cameraSoundTrigger == CameraSoundTrigger.OnGameplayCameraStart)
+            PlayCameraStartSound();
+
         ExecuteGameplayActivation();
+    }
+
+    private void PlayCameraStartSound()
+    {
+        if (cameraAudioSource == null || cameraStartSound == null) return;
+
+        cameraAudioSource.Stop();
+        cameraAudioSource.clip = cameraStartSound;
+        cameraAudioSource.Play();
     }
 
     private void ExecuteGameplayActivation()
@@ -436,17 +490,82 @@ public class BotManager : MonoBehaviour
 
     private void HandleLevelComplete()
     {
-        levelCompletedPanel.SetActive(true);
+        if (_hasLevelEnded) return;
+        _hasLevelEnded = true;
+
+        ShowItemOverloadPanel(false);
+        cameraAudioSource?.Stop();
+
+        if (config != null)
+            PlaySfx(config.levelCompleteSound);
+
+        if (levelCompletedPanel != null)
+            levelCompletedPanel.SetActive(true);
     }
 
     private void HandleLevelLost()
     {
-        levelLostPanel.SetActive(true);
+        if (_hasLevelEnded) return;
+        _hasLevelEnded = true;
+
+        if (_levelGoal != null)
+            _levelGoal.EnableTimer(false);
+
+        ShowItemOverloadPanel(false);
+        cameraAudioSource?.Stop();
+
+        if (config != null)
+            PlaySfx(config.levelFailedSound);
+
+        if (_currentBotIndex >= 0 && _spawnedBots.TryGetValue(_currentBotIndex, out BotController activeBot))
+            activeBot.IsPossessed = false;
+
+        if (levelLostPanel != null)
+            levelLostPanel.SetActive(true);
     }
 
-    public void ShowWrongPlacementPanel(bool show) => ShowInfoPanel(config.wrongItemPlacementText, show);
-    public void ShowHazardTouchedPanel(bool show) => ShowInfoPanel(config.touchedHazardArea, show);
+    private void HandleItemOverloadGameOver(ItemBase overloadedItem)
+    {
+        TriggerOverloadGameOver();
+    }
+
+    public void TriggerOverloadGameOver()
+    {
+        if (_hasLevelEnded || _isCinematicPlaying) return;
+
+        Debug.Log("[BotManager] Level lost due to item weight overload.");
+        HandleLevelLost();
+    }
+
+    public void ShowWrongPlacementPanel(bool show)
+    {
+        if (show && config != null && Time.unscaledTime - _lastInvalidPlacementSfxTime >= repeatSfxCooldown)
+        {
+            _lastInvalidPlacementSfxTime = Time.unscaledTime;
+            PlaySfx(config.invalidPlacementSound);
+        }
+
+        ShowInfoPanel(config.wrongItemPlacementText, show);
+    }
+
+    public void ShowHazardTouchedPanel(bool show)
+    {
+        if (show && config != null && Time.unscaledTime - _lastHazardSfxTime >= repeatSfxCooldown)
+        {
+            _lastHazardSfxTime = Time.unscaledTime;
+            PlaySfx(config.hazardTouchedSound);
+        }
+
+        ShowInfoPanel(config.touchedHazardArea, show);
+    }
+
     public void ShowItemOverloadPanel(bool show) => ShowInfoPanel(config.itemOverloadText, show);
+
+    private void PlaySfx(AudioClip clip)
+    {
+        if (sfxAudioSource == null || clip == null) return;
+        sfxAudioSource.PlayOneShot(clip);
+    }
 
     private void ShowInfoPanel(string text, bool show)
     {

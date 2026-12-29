@@ -39,5 +39,11 @@ namespace SSB
         [TextArea] public string wrongItemPlacementText = "Invalid Placement. Planks must connect to white zones.";
         [TextArea] public string touchedHazardArea = "Penalty: You touched a hazard zone!";
         [TextArea] public string itemOverloadText = "Rule Violation: Capacity limit exceeded!";
+
+        [Header("Gameplay Audio")]
+        public AudioClip invalidPlacementSound;
+        public AudioClip hazardTouchedSound;
+        public AudioClip levelCompleteSound;
+        public AudioClip levelFailedSound;
     }
 }

@@ -35,3 +35,7 @@ MonoBehaviour:
     -10 seconds'
   touchedHazardArea: You touched a hazard zone!
   itemOverloadText: Capacity limit exceeded!
+  invalidPlacementSound: {fileID: 8300000, guid: b0782a51b8f1d46419efeaba5b64dd2b, type: 3}
+  hazardTouchedSound: {fileID: 8300000, guid: b0782a51b8f1d46419efeaba5b64dd2b, type: 3}
+  levelCompleteSound: {fileID: 8300000, guid: 50cdaad4b25535242b407234d4bfd630, type: 3}
+  levelFailedSound: {fileID: 8300000, guid: fefdf85d447483545ba78f9ff2a3626d, type: 3}

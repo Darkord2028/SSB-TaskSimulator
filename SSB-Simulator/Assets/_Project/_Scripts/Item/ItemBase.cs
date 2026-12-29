@@ -1,4 +1,5 @@
 using SSB;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -7,12 +8,16 @@ public enum ItemType { None, Plank, Balli, Rope, Load, SmallBalli }
 
 public class ItemBase : MonoBehaviour, IPickable
 {
+    public static event Action<ItemBase> OnAnyItemOverloadGameOver;
+
     [Header("Item Config")]
     [SerializeField] private ItemType itemType;
 
     [Header("Rule Constraints")]
     [SerializeField] private int maxBotsAllowed = 1;
     [SerializeField] private float overloadPanelShowTime = 1f;
+    [Tooltip("Seconds of continuous overload before triggering Game Over.")]
+    [SerializeField] private float overloadGameOverDelay = 3f;
 
     [Header("Drop")]
     [SerializeField] private Transform dropAnchor;
@@ -24,10 +29,16 @@ public class ItemBase : MonoBehaviour, IPickable
 
     [Header("Events")]
     [SerializeField] private UnityEvent OnOverload;
+    [SerializeField] private UnityEvent OnOverloadGameOver;
 
     public virtual ItemType Type => itemType;
     public bool IsHeld { get; private set; }
     public ItemPlacePoint AssignedPoint { get; private set; }
+    public bool IsOverloaded => _isCurrentlyOverloaded;
+    public float OverloadProgress => overloadGameOverDelay > 0f
+        ? Mathf.Clamp01(_overloadElapsed / overloadGameOverDelay)
+        : 0f;
+
     public virtual bool CanPickUp
     {
         get
@@ -50,10 +61,11 @@ public class ItemBase : MonoBehaviour, IPickable
     private Outline[] _outlines;
     private Collider[] _colliders;
     private Rigidbody _rb;
-    private Outline _outline;
     private Collider[] _hitBots = new Collider[10];
     private HashSet<BotController> _botsOnItem = new HashSet<BotController>();
     private bool _isCurrentlyOverloaded;
+    private bool _hasTriggeredGameOver;
+    private float _overloadElapsed;
     private CountdownTimer _overloadPanelTimer;
 
     #region Unity Callbacks
@@ -74,7 +86,7 @@ public class ItemBase : MonoBehaviour, IPickable
             DetectBotsStandingOnItem();
 
         _overloadPanelTimer.Tick(Time.deltaTime);
-        if (_overloadPanelTimer.JustFinished)
+        if (_overloadPanelTimer.JustFinished && !_isCurrentlyOverloaded)
             BotManager?.ShowItemOverloadPanel(false);
     }
 
@@ -101,20 +113,47 @@ public class ItemBase : MonoBehaviour, IPickable
 
     private void CheckWeightLimit()
     {
+        if (_hasTriggeredGameOver) return;
+
         if (_botsOnItem.Count > maxBotsAllowed)
         {
             if (!_isCurrentlyOverloaded)
             {
                 _isCurrentlyOverloaded = true;
-                _overloadPanelTimer.Start(overloadPanelShowTime);
+                _overloadElapsed = 0f;
                 BotManager?.ShowItemOverloadPanel(true);
                 OnOverload?.Invoke();
             }
+
+            _overloadElapsed += Time.deltaTime;
+
+            if (_overloadElapsed >= overloadGameOverDelay)
+            {
+                TriggerOverloadGameOver();
+            }
         }
-        else
+        else if (_isCurrentlyOverloaded)
         {
             _isCurrentlyOverloaded = false;
+            _overloadElapsed = 0f;
+
+            // Keep the warning visible briefly after clearing, or hide immediately if <= 0
+            if (overloadPanelShowTime > 0f)
+                _overloadPanelTimer.Start(overloadPanelShowTime);
+            else
+                BotManager?.ShowItemOverloadPanel(false);
         }
+    }
+
+    private void TriggerOverloadGameOver()
+    {
+        _hasTriggeredGameOver = true;
+        BotManager?.ShowItemOverloadPanel(false);
+
+        Debug.Log($"[ItemBase] '{name}' overloaded for {overloadGameOverDelay}s -> Triggering Game Over.");
+
+        OnOverloadGameOver?.Invoke();
+        OnAnyItemOverloadGameOver?.Invoke(this);
     }
 
     public virtual void ResetToStart()
@@ -123,10 +162,15 @@ public class ItemBase : MonoBehaviour, IPickable
         transform.position = _startPosition;
         transform.rotation = _startRotation;
 
+        if (_isCurrentlyOverloaded)
+            BotManager?.ShowItemOverloadPanel(false);
+
         IsHeld = false;
         AssignedPoint = null;
         _botsOnItem.Clear();
         _isCurrentlyOverloaded = false;
+        _hasTriggeredGameOver = false;
+        _overloadElapsed = 0f;
 
         foreach (var col in _colliders)
             col.enabled = true;
@@ -145,9 +189,13 @@ public class ItemBase : MonoBehaviour, IPickable
 
     public virtual void OnPickedUp(Transform holdPoint)
     {
+        if (_isCurrentlyOverloaded)
+            BotManager?.ShowItemOverloadPanel(false);
+
         IsHeld = true;
         _botsOnItem.Clear();
         _isCurrentlyOverloaded = false;
+        _overloadElapsed = 0f;
 
         if (AssignedPoint != null)
         {

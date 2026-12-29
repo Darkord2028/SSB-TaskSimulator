@@ -50,6 +50,7 @@ MonoBehaviour:
   itemType: 5
   maxBotsAllowed: 99
   overloadPanelShowTime: 1
+  overloadGameOverDelay: 3
   dropAnchor: {fileID: 2058014944599272473}
   botLayerMask:
     serializedVersion: 2
@@ -57,6 +58,9 @@ MonoBehaviour:
   detectionExtents: {x: 0, y: 0, z: 0}
   detectionOffset: {x: 0, y: 0, z: 0}
   OnOverload:
+    m_PersistentCalls:
+      m_Calls: []
+  OnOverloadGameOver:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &2329722201191932289
