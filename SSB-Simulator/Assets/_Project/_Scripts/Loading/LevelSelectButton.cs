@@ -18,6 +18,7 @@ namespace SSB
 
         [Header("Flags")]
         [SerializeField] private LevelSelectButtonState _buttonState;
+        [Tooltip("Offline fallback only (used before GET /catalogue loads). Once loaded, server locked/is_free controls access.")]
         [SerializeField] private int maxUnlockedLevels;
 
         [Header("Sprites")]
@@ -31,6 +32,8 @@ namespace SSB
 
         private Button _button;
         private Image _image;
+        private bool _subscribedToAuth;
+        private bool _subscribedToSave;
 
         private void Awake()
         {
@@ -43,37 +46,76 @@ namespace SSB
             if (_button == null) _button = GetComponent<Button>();
             if (_image == null) _image = GetComponent<Image>();
 
-            if (AuthManager.Instance != null)
-                AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
-
-            if (SaveManager.Instance != null)
-            {
-                SaveManager.Instance.OnSubscriptionStatusChanged += HandleSubscriptionChanged;
-                SaveManager.Instance.OnCatalogueSynced += HandleCatalogueSynced;
-            }
-
+            TrySubscribeEvents();
             StorePage.OnSubscriptionStatusUpdated += HandleSubscriptionChanged;
 
+            // 1. Render immediately from cached catalogue / store state
             RefreshButtonState();
+
+            // 2. Fetch fresh GET /catalogue (deduplicated inside AuthManager so only 1 HTTP call runs)
+            RequestCatalogueRefresh();
+        }
+
+        private void Start()
+        {
+            // Retry event hookup in case singletons initialized after OnEnable
+            TrySubscribeEvents();
+            RefreshButtonState();
+            RequestCatalogueRefresh();
         }
 
         private void OnDisable()
         {
-            if (AuthManager.Instance != null)
+            if (_subscribedToAuth && AuthManager.Instance != null)
+            {
                 AuthManager.Instance.OnAccessRefreshed -= HandleAccessRefreshed;
+                AuthManager.Instance.OnCatalogueRefreshed -= HandleCatalogueRefreshed;
+            }
+            _subscribedToAuth = false;
 
-            if (SaveManager.Instance != null)
+            if (_subscribedToSave && SaveManager.Instance != null)
             {
                 SaveManager.Instance.OnSubscriptionStatusChanged -= HandleSubscriptionChanged;
                 SaveManager.Instance.OnCatalogueSynced -= HandleCatalogueSynced;
             }
+            _subscribedToSave = false;
 
             StorePage.OnSubscriptionStatusUpdated -= HandleSubscriptionChanged;
+        }
+
+        private void TrySubscribeEvents()
+        {
+            if (!_subscribedToAuth && AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnAccessRefreshed += HandleAccessRefreshed;
+                AuthManager.Instance.OnCatalogueRefreshed += HandleCatalogueRefreshed;
+                _subscribedToAuth = true;
+            }
+
+            if (!_subscribedToSave && SaveManager.Instance != null)
+            {
+                SaveManager.Instance.OnSubscriptionStatusChanged += HandleSubscriptionChanged;
+                SaveManager.Instance.OnCatalogueSynced += HandleCatalogueSynced;
+                _subscribedToSave = true;
+            }
+        }
+
+        private void RequestCatalogueRefresh()
+        {
+            if (AuthManager.Instance != null && !string.IsNullOrEmpty(AuthManager.Instance.CurrentBearerToken))
+            {
+                _ = AuthManager.Instance.GetCatalogue();
+            }
         }
 
         private void HandleAccessRefreshed(AuthManager.PlayerAccessData access)
         {
             RefreshButtonState(access);
+        }
+
+        private void HandleCatalogueRefreshed(AuthManager.CatalogueResponse catalogue)
+        {
+            RefreshButtonState();
         }
 
         private void HandleSubscriptionChanged(bool isSubscribed)
@@ -91,34 +133,43 @@ namespace SSB
             if (_button == null) _button = GetComponent<Button>();
             if (_image == null) _image = GetComponent<Image>();
 
-            var access = liveAccess ?? (AuthManager.Instance != null ? AuthManager.Instance.CurrentAccess : null);
-            bool isFreeLevel = (level <= maxUnlockedLevels);
-            bool isCompleted = SaveManager.Instance != null && SaveManager.Instance.IsLevelCompleted(world, level);
-            bool debugUnlockAll = SaveManager.Instance != null && SaveManager.Instance.unlockAllLevels;
+            var auth = AuthManager.Instance;
+            var save = SaveManager.Instance;
+            var access = liveAccess ?? (auth != null ? auth.CurrentAccess : null);
 
-            bool hasPremium =
-                (SaveManager.Instance != null && SaveManager.Instance.HasActivePremiumAccess) ||
-                (StorePage.Instance != null && StorePage.Instance.HasActiveStoreSubscription) ||
-                (access != null && access.can_play_paid_levels);
+            bool debugUnlockAll = save != null && save.unlockAllLevels;
+            bool hasStoreSubscription = StorePage.Instance != null && StorePage.Instance.HasActiveStoreSubscription;
 
             bool isUnlocked;
-            if (debugUnlockAll || hasPremium || isFreeLevel)
+            bool isCompleted;
+
+            // PRIMARY SOURCE: Live GET /catalogue data (locked, is_free, completed)
+            if (auth != null && auth.TryGetCatalogueLevel(world, level, out var catalogueLevel))
             {
-                isUnlocked = true;
-            }
-            else if (access != null)
-            {
-                // Logged in without active store or LMS subscription: only unlock if server catalogue explicitly allows it
-                isUnlocked = SaveManager.Instance != null && SaveManager.Instance.IsServerLevelUnlocked(world, level);
-            }
-            else if (SaveManager.Instance != null)
-            {
-                // Offline / pre-login fallback
-                isUnlocked = SaveManager.Instance.IsLevelUnlocked(world, level);
+                bool serverPaidAccess =
+                    (auth.CurrentCatalogue != null && auth.CurrentCatalogue.can_play_paid_levels) ||
+                    (access != null && access.can_play_paid_levels);
+
+                // Unlocked if server says locked == false, OR player has active Store IAP / paid access / debug toggle
+                isUnlocked = debugUnlockAll || !catalogueLevel.locked || hasStoreSubscription || serverPaidAccess;
+
+                // Completed if server catalogue says completed == true (also reflects instant local completion)
+                isCompleted = catalogueLevel.completed
+                    || (save != null && save.IsLevelCompleted(world, level));
             }
             else
             {
-                isUnlocked = false;
+                // FALLBACK: Offline or before GET /catalogue finishes loading
+                bool isFreeLevel = (level <= maxUnlockedLevels);
+                bool hasPremium =
+                    hasStoreSubscription ||
+                    (save != null && save.HasActivePremiumAccess) ||
+                    (access != null && access.can_play_paid_levels);
+
+                isUnlocked = debugUnlockAll || hasPremium || isFreeLevel
+                    || (save != null && access == null && save.IsLevelUnlocked(world, level));
+
+                isCompleted = save != null && save.IsLevelCompleted(world, level);
             }
 
             // Always evaluate Locked before Completed so expired subscriptions cannot replay paid levels

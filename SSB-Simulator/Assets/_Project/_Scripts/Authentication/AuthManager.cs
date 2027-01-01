@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
@@ -29,19 +30,32 @@ public class AuthManager : MonoBehaviour
     public string CurrentProfilePictureUrl { get; private set; }
     public bool HasLoadedProfile { get; private set; }
     public PlayerAccessData CurrentAccess { get; private set; }
+    public CatalogueResponse CurrentCatalogue { get; private set; }
 
     public string LastErrorMessage { get; private set; }
     public int LastRetryAfterSeconds { get; private set; }
 
     /// <summary>
-    /// Fired after POST /me/lms/sync succeeds (launch or app resume) so Catalogue / SaveManager can refresh paid level locks.
+    /// Fired after POST /me/lms/sync, login, or GET /me/access succeeds so Catalogue / SaveManager can refresh paid level locks.
     /// </summary>
     public event Action<PlayerAccessData> OnAccessRefreshed;
+
+    /// <summary>
+    /// Fired whenever GET /catalogue succeeds so LevelSelectButtons can refresh Locked / Unlocked / Completed states.
+    /// </summary>
+    public event Action<CatalogueResponse> OnCatalogueRefreshed;
 
     /// <summary>
     /// Fired when a background/resume sync gets 401/403 and clears the saved session, so the game can return to the Auth scene.
     /// </summary>
     public event Action OnSessionExpired;
+
+    private readonly Dictionary<string, CatalogueLevel> _catalogueLookup
+        = new Dictionary<string, CatalogueLevel>(StringComparer.OrdinalIgnoreCase);
+
+    private Task<CatalogueResponse> _inFlightCatalogueTask;
+    private float _lastCatalogueFetchRealtime = -999f;
+    private const float CatalogueCacheSeconds = 15f;
 
     private bool _wasPaused;
     private bool _isSyncingLms;
@@ -161,6 +175,9 @@ public class AuthManager : MonoBehaviour
         CurrentProfilePictureUrl = null;
         HasLoadedProfile = false;
         CurrentAccess = null;
+        CurrentCatalogue = null;
+        _catalogueLookup.Clear();
+        _lastCatalogueFetchRealtime = -999f;
 
         PlayerPrefs.DeleteKey(TokenPrefsKey);
         PlayerPrefs.DeleteKey(TokenExpiryPrefsKey);
@@ -342,6 +359,7 @@ public class AuthManager : MonoBehaviour
 
                     Debug.Log($"[AuthManager] LMS Access Sync Successful! Paid levels: {CurrentAccess?.can_play_paid_levels}");
                     OnAccessRefreshed?.Invoke(CurrentAccess);
+                    _ = GetCatalogue(forceRefresh: true);
                     return LmsSyncStatus.Success;
                 }
 
@@ -397,8 +415,9 @@ public class AuthManager : MonoBehaviour
                     {
                         CurrentAccess = response.access;
                         OnAccessRefreshed?.Invoke(CurrentAccess);
-
                     }
+
+                    _ = GetCatalogue(forceRefresh: true);
 
                     Debug.Log("[AuthManager] Authentication Successful. Bearer Token saved.");
                     return true;
@@ -554,7 +573,158 @@ public class AuthManager : MonoBehaviour
 
     #endregion
 
-    #region Gameplay, Password Reset & Profile Endpoints
+    #region Gameplay, Catalogue, Password Reset & Profile Endpoints
+
+    /// <summary>
+    /// GET /catalogue - Fetches all 4 categories x 3 difficulties x 10 levels with locked, is_free, completed, and best_duration_ms.
+    /// Deduplicates simultaneous calls so 30 LevelSelectButtons enabling at once only send 1 HTTP request.
+    /// </summary>
+    public Task<CatalogueResponse> GetCatalogue(bool forceRefresh = false)
+    {
+        if (string.IsNullOrEmpty(CurrentBearerToken))
+            return Task.FromResult<CatalogueResponse>(null);
+
+        bool cacheIsFresh = CurrentCatalogue != null
+            && (Time.realtimeSinceStartup - _lastCatalogueFetchRealtime) < CatalogueCacheSeconds;
+
+        if (!forceRefresh && cacheIsFresh)
+            return Task.FromResult(CurrentCatalogue);
+
+        if (_inFlightCatalogueTask != null && !_inFlightCatalogueTask.IsCompleted)
+            return _inFlightCatalogueTask;
+
+        _inFlightCatalogueTask = FetchCatalogueInternalAsync();
+        return _inFlightCatalogueTask;
+    }
+
+    private async Task<CatalogueResponse> FetchCatalogueInternalAsync()
+    {
+        try
+        {
+            using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/catalogue", "GET"))
+            {
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Accept", "application/json");
+                request.SetRequestHeader("Authorization", $"Bearer {CurrentBearerToken}");
+
+                var operation = request.SendWebRequest();
+                while (!operation.isDone) await Task.Yield();
+
+                if (request.responseCode == 200)
+                {
+                    var parsed = JsonUtility.FromJson<CatalogueResponse>(request.downloadHandler.text);
+                    if (parsed != null)
+                    {
+                        CurrentCatalogue = parsed;
+                        _lastCatalogueFetchRealtime = Time.realtimeSinceStartup;
+                        RebuildCatalogueLookup(parsed);
+
+                        Debug.Log($"[AuthManager] Catalogue synced ({_catalogueLookup.Count} levels, paid={parsed.can_play_paid_levels}).");
+                        OnCatalogueRefreshed?.Invoke(CurrentCatalogue);
+                        return CurrentCatalogue;
+                    }
+                }
+
+                HandleErrorResponse(request);
+                return null;
+            }
+        }
+        finally
+        {
+            _inFlightCatalogueTask = null;
+        }
+    }
+
+    private void RebuildCatalogueLookup(CatalogueResponse catalogue)
+    {
+        _catalogueLookup.Clear();
+        if (catalogue?.categories == null) return;
+
+        foreach (var cat in catalogue.categories)
+        {
+            if (cat == null || string.IsNullOrEmpty(cat.code) || cat.difficulties == null) continue;
+
+            foreach (var diff in cat.difficulties)
+            {
+                if (diff == null || string.IsNullOrEmpty(diff.difficulty) || diff.levels == null) continue;
+
+                foreach (var lvl in diff.levels)
+                {
+                    if (lvl == null) continue;
+                    string key = BuildCatalogueKey(cat.code, diff.difficulty, lvl.number);
+                    _catalogueLookup[key] = lvl;
+                }
+            }
+        }
+    }
+
+    private void MarkCatalogueLevelCompleted(string levelId, int durationMs)
+    {
+        // Force a fresh server fetch next time the level select screen opens
+        _lastCatalogueFetchRealtime = -999f;
+
+        if (string.IsNullOrEmpty(levelId) || _catalogueLookup.Count == 0) return;
+
+        foreach (var lvl in _catalogueLookup.Values)
+        {
+            if (lvl.id == levelId)
+            {
+                lvl.completed = true;
+                if (lvl.best_duration_ms <= 0 || durationMs < lvl.best_duration_ms)
+                    lvl.best_duration_ms = durationMs;
+                break;
+            }
+        }
+
+        if (CurrentCatalogue != null)
+            OnCatalogueRefreshed?.Invoke(CurrentCatalogue);
+    }
+
+    /// <summary>
+    /// Maps Unity world (1-4) and level (1-30) to the API's category + difficulty (easy/medium/hard) + level number (1-10).
+    /// </summary>
+    public bool TryGetCatalogueLevel(int world, int level, out CatalogueLevel levelData)
+    {
+        levelData = null;
+        if (_catalogueLookup.Count == 0 || level < 1) return false;
+
+        string categoryCode;
+        switch (world)
+        {
+            case 1: categoryCode = "PGT"; break;
+            case 2: categoryCode = "HGT"; break;
+            case 3: categoryCode = "CT"; break;
+            case 4: categoryCode = "FGT"; break;
+            default: return false;
+        }
+
+        string difficulty;
+        int difficultyLevelNumber;
+
+        if (level <= 10)
+        {
+            difficulty = "easy";
+            difficultyLevelNumber = level;
+        }
+        else if (level <= 20)
+        {
+            difficulty = "medium";
+            difficultyLevelNumber = level - 10;
+        }
+        else
+        {
+            difficulty = "hard";
+            difficultyLevelNumber = level - 20;
+        }
+
+        string key = BuildCatalogueKey(categoryCode, difficulty, difficultyLevelNumber);
+        return _catalogueLookup.TryGetValue(key, out levelData);
+    }
+
+    private static string BuildCatalogueKey(string categoryCode, string difficulty, int number)
+    {
+        return $"{categoryCode}:{difficulty}:{number}";
+    }
 
     public async Task<LeaderboardResponse> GetLeaderboard(string categoryCode, int page = 1)
     {
@@ -599,6 +769,7 @@ public class AuthManager : MonoBehaviour
             if (request.responseCode == 201)
             {
                 Debug.Log("[Network] Run submitted successfully!");
+                MarkCatalogueLevelCompleted(levelId, durationMs);
                 return true;
             }
 
@@ -862,6 +1033,8 @@ public class AuthManager : MonoBehaviour
 
     #endregion
 
+    #region Plans, Store Purchases & Issue Reports
+
     /// <summary>
     /// GET /plans - Fetches subscription plans, including plan_id UUIDs and store_products SKUs.
     /// </summary>
@@ -1070,6 +1243,8 @@ public class AuthManager : MonoBehaviour
         }
     }
 
+    #endregion
+
     // --- JSON SERIALIZATION STRUCTS ---
 
     [Serializable]
@@ -1116,6 +1291,50 @@ public class AuthManager : MonoBehaviour
     {
         public string code;
         public string message;
+    }
+
+    [Serializable]
+    public class CatalogueResponse
+    {
+        public bool can_play_paid_levels;
+        public CatalogueCategory[] categories;
+    }
+
+    [Serializable]
+    public class CatalogueCategory
+    {
+        public string code;
+        public string name;
+        public string description;
+        public CatalogueCategoryStats stats;
+        public CatalogueDifficulty[] difficulties;
+    }
+
+    [Serializable]
+    public class CatalogueCategoryStats
+    {
+        public int levels_cleared;
+        public int best_duration_ms;
+        public int total_duration_ms;
+        public FurthestLevel furthest;
+    }
+
+    [Serializable]
+    public class CatalogueDifficulty
+    {
+        public string difficulty;
+        public CatalogueLevel[] levels;
+    }
+
+    [Serializable]
+    public class CatalogueLevel
+    {
+        public string id;
+        public int number;
+        public bool is_free;
+        public bool locked;
+        public bool completed;
+        public int best_duration_ms;
     }
 
     [Serializable]
