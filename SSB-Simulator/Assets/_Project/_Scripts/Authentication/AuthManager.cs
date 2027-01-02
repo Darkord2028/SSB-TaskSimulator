@@ -1,8 +1,5 @@
 using System;
-<<<<<<< Updated upstream
 using System.Collections.Generic;
-=======
->>>>>>> Stashed changes
 using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
@@ -33,37 +30,26 @@ public class AuthManager : MonoBehaviour
     public string CurrentProfilePictureUrl { get; private set; }
     public bool HasLoadedProfile { get; private set; }
     public PlayerAccessData CurrentAccess { get; private set; }
-<<<<<<< Updated upstream
     public CatalogueResponse CurrentCatalogue { get; private set; }
-=======
->>>>>>> Stashed changes
 
     public string LastErrorMessage { get; private set; }
     public int LastRetryAfterSeconds { get; private set; }
 
     /// <summary>
-<<<<<<< Updated upstream
     /// Fired after POST /me/lms/sync, login, or GET /me/access succeeds so Catalogue / SaveManager can refresh paid level locks.
-=======
-    /// Fired after POST /me/lms/sync succeeds (launch or app resume) so Catalogue / SaveManager can refresh paid level locks.
->>>>>>> Stashed changes
     /// </summary>
     public event Action<PlayerAccessData> OnAccessRefreshed;
 
     /// <summary>
-<<<<<<< Updated upstream
     /// Fired whenever GET /catalogue succeeds so LevelSelectButtons can refresh Locked / Unlocked / Completed states.
     /// </summary>
     public event Action<CatalogueResponse> OnCatalogueRefreshed;
 
     /// <summary>
-=======
->>>>>>> Stashed changes
     /// Fired when a background/resume sync gets 401/403 and clears the saved session, so the game can return to the Auth scene.
     /// </summary>
     public event Action OnSessionExpired;
 
-<<<<<<< Updated upstream
     private readonly Dictionary<string, CatalogueLevel> _catalogueLookup
         = new Dictionary<string, CatalogueLevel>(StringComparer.OrdinalIgnoreCase);
 
@@ -71,8 +57,6 @@ public class AuthManager : MonoBehaviour
     private float _lastCatalogueFetchRealtime = -999f;
     private const float CatalogueCacheSeconds = 15f;
 
-=======
->>>>>>> Stashed changes
     private bool _wasPaused;
     private bool _isSyncingLms;
     private float _lastSyncRealtime = -999f;
@@ -191,12 +175,9 @@ public class AuthManager : MonoBehaviour
         CurrentProfilePictureUrl = null;
         HasLoadedProfile = false;
         CurrentAccess = null;
-<<<<<<< Updated upstream
         CurrentCatalogue = null;
         _catalogueLookup.Clear();
         _lastCatalogueFetchRealtime = -999f;
-=======
->>>>>>> Stashed changes
 
         PlayerPrefs.DeleteKey(TokenPrefsKey);
         PlayerPrefs.DeleteKey(TokenExpiryPrefsKey);
@@ -378,10 +359,7 @@ public class AuthManager : MonoBehaviour
 
                     Debug.Log($"[AuthManager] LMS Access Sync Successful! Paid levels: {CurrentAccess?.can_play_paid_levels}");
                     OnAccessRefreshed?.Invoke(CurrentAccess);
-<<<<<<< Updated upstream
                     _ = GetCatalogue(forceRefresh: true);
-=======
->>>>>>> Stashed changes
                     return LmsSyncStatus.Success;
                 }
 
@@ -437,16 +415,10 @@ public class AuthManager : MonoBehaviour
                     {
                         CurrentAccess = response.access;
                         OnAccessRefreshed?.Invoke(CurrentAccess);
-<<<<<<< Updated upstream
                     }
 
                     _ = GetCatalogue(forceRefresh: true);
 
-=======
-
-                    }
-
->>>>>>> Stashed changes
                     Debug.Log("[AuthManager] Authentication Successful. Bearer Token saved.");
                     return true;
                 }
@@ -471,7 +443,6 @@ public class AuthManager : MonoBehaviour
     }
 
     private void HandleErrorResponse(UnityWebRequest request)
-<<<<<<< Updated upstream
     {
         LastRetryAfterSeconds = 0;
         string retryHeader = request.GetResponseHeader("Retry-After");
@@ -627,14 +598,9 @@ public class AuthManager : MonoBehaviour
     }
 
     private async Task<CatalogueResponse> FetchCatalogueInternalAsync()
-=======
->>>>>>> Stashed changes
     {
-        LastRetryAfterSeconds = 0;
-        string retryHeader = request.GetResponseHeader("Retry-After");
-        if (!string.IsNullOrEmpty(retryHeader) && int.TryParse(retryHeader, out int retrySec))
+        try
         {
-<<<<<<< Updated upstream
             using (UnityWebRequest request = new UnityWebRequest($"{BASE_URL}/catalogue", "GET"))
             {
                 request.downloadHandler = new DownloadHandlerBuffer();
@@ -759,134 +725,6 @@ public class AuthManager : MonoBehaviour
     {
         return $"{categoryCode}:{difficulty}:{number}";
     }
-=======
-            LastRetryAfterSeconds = retrySec;
-        }
-
-        ErrorResponse error = null;
-        string rawBody = request.downloadHandler != null ? request.downloadHandler.text : "";
-        if (!string.IsNullOrWhiteSpace(rawBody))
-        {
-            try
-            {
-                error = JsonUtility.FromJson<ErrorResponse>(rawBody);
-            }
-            catch
-            {
-                // Non-JSON response
-            }
-        }
-
-        string code = error?.code ?? "UNKNOWN_ERROR";
-        string message = !string.IsNullOrEmpty(error?.message) ? error.message : request.error;
-
-        switch (request.responseCode)
-        {
-            case 400 when code == "LMS_OTP_NOT_REQUESTED":
-                LastErrorMessage = "Please request an OTP first.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 401 when code == "LMS_OTP_INVALID":
-                LastErrorMessage = "Invalid OTP. Please check the 6-digit code and try again.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 401 when code == "LMS_OTP_EXPIRED":
-                LastErrorMessage = "OTP expired. Please request a new code.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 401:
-                LastErrorMessage = "Invalid credentials or expired session. Please sign in again.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 403 when code == "ACCOUNT_SUSPENDED":
-                LastErrorMessage = "Account suspended. Please contact support.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 403 when code == "LMS_ACCOUNT_INACTIVE":
-                LastErrorMessage = "LMS Account is inactive or blocked. Contact support.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 403 when code == "LMS_SUBSCRIPTION_NOT_FOUND":
-                LastErrorMessage = "No active eligible LMS course found. Purchase on LMS or register a Game account.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 404 when code == "ACCOUNT_NOT_FOUND":
-                LastErrorMessage = "No account found. Please register a new account.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 404 when code == "LMS_ACCOUNT_NOT_FOUND":
-                LastErrorMessage = "No LMS account found for this email.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 409 when code == "LMS_LOGIN_REQUIRED":
-                LastErrorMessage = "User exists on LMS. Please use the LMS Email Login screen.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 409 when code == "GAME_LOGIN_REQUIRED":
-                LastErrorMessage = "This account signs in through Game Login. Please use Game Login.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 409 when code == "GAME_ACCOUNT_EXISTS":
-                LastErrorMessage = "Account already exists. Please use the Game Login screen.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 409 when code == "ACCOUNT_LINK_CONFLICT":
-                LastErrorMessage = "Account link conflict. Please contact support.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 409 when code == "PURCHASE_REPORT_CONFLICT":
-                LastErrorMessage = "This store purchase was already reported with different details.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 422:
-                LastErrorMessage = message;
-                Debug.LogError($"[AuthManager] Validation Error: {message}");
-                break;
-            case 429 when code == "LMS_OTP_RESEND_TOO_SOON":
-                LastErrorMessage = LastRetryAfterSeconds > 0
-                    ? $"Please wait {LastRetryAfterSeconds}s before resending OTP."
-                    : "Please wait before requesting another OTP.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 429 when code == "LMS_OTP_ATTEMPTS_EXCEEDED":
-                LastErrorMessage = "Too many wrong OTP attempts. Please request a new code.";
-                Debug.LogWarning($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 429:
-                LastErrorMessage = LastRetryAfterSeconds > 0
-                    ? $"Too many attempts. Please wait {LastRetryAfterSeconds}s and try again."
-                    : "Too many attempts. Please wait a moment and try again.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 502:
-                LastErrorMessage = "Could not deliver the OTP email. Please try again.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage} ({code})");
-                break;
-            case 503 when code == "LMS_UNAVAILABLE":
-                LastErrorMessage = !string.IsNullOrEmpty(message)
-                    ? message
-                    : "LMS verification is currently unreachable. Please try again later.";
-                Debug.LogWarning($"[AuthManager] 503 LMS_UNAVAILABLE | Raw: {rawBody}");
-                break;
-            case 503 when code == "LMS_PROFILE_REQUIRED":
-                LastErrorMessage = "Upstream error: LMS did not return a valid profile.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            case 503 when code == "OTP_UNAVAILABLE":
-                LastErrorMessage = "SMS/Email provider is currently down. Please retry later.";
-                Debug.LogError($"[AuthManager] {LastErrorMessage}");
-                break;
-            default:
-                LastErrorMessage = string.IsNullOrEmpty(message) ? "Network error. Please try again." : message;
-                Debug.LogError($"[AuthManager] API Error {request.responseCode}: {code} - {message}");
-                break;
-        }
-    }
-
-    #endregion
-
-    #region Gameplay, Password Reset & Profile Endpoints
->>>>>>> Stashed changes
 
     public async Task<LeaderboardResponse> GetLeaderboard(string categoryCode, int page = 1)
     {
@@ -931,10 +769,7 @@ public class AuthManager : MonoBehaviour
             if (request.responseCode == 201)
             {
                 Debug.Log("[Network] Run submitted successfully!");
-<<<<<<< Updated upstream
                 MarkCatalogueLevelCompleted(levelId, durationMs);
-=======
->>>>>>> Stashed changes
                 return true;
             }
 
@@ -1198,11 +1033,8 @@ public class AuthManager : MonoBehaviour
 
     #endregion
 
-<<<<<<< Updated upstream
     #region Plans, Store Purchases & Issue Reports
 
-=======
->>>>>>> Stashed changes
     /// <summary>
     /// GET /plans - Fetches subscription plans, including plan_id UUIDs and store_products SKUs.
     /// </summary>
@@ -1411,11 +1243,8 @@ public class AuthManager : MonoBehaviour
         }
     }
 
-<<<<<<< Updated upstream
     #endregion
 
-=======
->>>>>>> Stashed changes
     // --- JSON SERIALIZATION STRUCTS ---
 
     [Serializable]
@@ -1462,7 +1291,6 @@ public class AuthManager : MonoBehaviour
     {
         public string code;
         public string message;
-<<<<<<< Updated upstream
     }
 
     [Serializable]
@@ -1507,8 +1335,6 @@ public class AuthManager : MonoBehaviour
         public bool locked;
         public bool completed;
         public int best_duration_ms;
-=======
->>>>>>> Stashed changes
     }
 
     [Serializable]
